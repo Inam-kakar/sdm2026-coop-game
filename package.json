@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm run test",
-    "board": "node scripts/board.mjs"
+    "board": "node scripts/board.mjs",
+    "check:ruleset": "node scripts/check-ruleset.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
