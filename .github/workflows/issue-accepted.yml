@@ -2,6 +2,7 @@ name: issue-accepted
 
 # The human gate. It stays red until a person moves the issue to Accepted and submits a review.
 # Never add an "if" to this job: GitHub counts a skipped job as passed.
+# The script comes from main and not from the pull request, so a pull request can't change its judge.
 on:
   pull_request:
 
@@ -16,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
