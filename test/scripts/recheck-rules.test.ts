@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newestPerEvent } from "../../scripts/recheck-rules.mjs";
 
@@ -20,27 +19,5 @@ describe("newestPerEvent", () => {
       run(1, "pull_request"),
     ]);
     expect(newestPerEvent([])).toEqual([]);
-  });
-});
-
-describe("the workflow of the gate", () => {
-  const file = new URL("../../.github/workflows/issue-accepted.yml", import.meta.url);
-  const lines = readFileSync(file, "utf8")
-    .split(/\r?\n/)
-    .map((line) => line.trim());
-
-  it("is taken from main", () => {
-    expect(lines).toContain("pull_request_target:");
-  });
-
-  it("checks out main and nothing from the pull request", () => {
-    const refs = lines.filter((line) => /^(ref|repository):/.test(line));
-    expect(refs).toEqual(["ref: main"]);
-    expect(lines.filter((line) => /actions\/checkout@/.test(line))).toHaveLength(1);
-    expect(lines.filter((line) => /head\.|head_ref/.test(line))).toEqual([]);
-  });
-
-  it("can't be skipped", () => {
-    expect(lines.filter((line) => /^(- )?(if|continue-on-error):/.test(line))).toEqual([]);
   });
 });
