@@ -1,4 +1,4 @@
-/** All numbers that change how the game feels. Times are in seconds. */
+/** All numbers that change how the game feels. Times are in seconds, lengths in tiles. */
 export const CONFIG = {
   minPlayers: 2,
   maxPlayers: 4,
@@ -9,4 +9,26 @@ export const CONFIG = {
   oilSeconds: 60,
   /** Shards that have to reach the lighthouse, by number of players. */
   shardsToWin: { 2: 4, 3: 7, 4: 10 },
+  /** Shards on the island that the round does not need, so nobody has to find the last one. */
+  extraShards: 3,
+  /** A round needs two refills of the lantern. The other cans are for lost time. */
+  oilCans: 4,
+  /** Shards and oil cans lie at least this far from the lighthouse. */
+  thingDistance: 8,
+  /** How far from the lighthouse the players start. */
+  startDistance: 2,
+  /** Width and height of the map, with the water around the island. */
+  mapSize: 48,
+  /** The island is one big circle with smaller circles around it. See createLand. */
+  islandRadius: 15,
+  capes: 7,
+  capeRadius: { min: 7, max: 13 },
+  /** How far they are from the middle, at most, to each side. Their middle stays in the big one. */
+  capeDistance: 9,
+  /** How far the lighthouse is from the middle, at most, to each side. */
+  lighthouseShift: 3,
+  /** The part of the land that is rock. */
+  rockShare: 0.14,
+  /** The biggest group of rocks. Many groups are smaller, and some are a single rock. */
+  rockGroup: 14,
 } as const;

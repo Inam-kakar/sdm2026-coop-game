@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.ts";
+import { createIsland, type Island, placeThings, startPlace, type Thing } from "./island.ts";
 import { createRandom } from "./random.ts";
 
 /** The one who carries the lantern lights the way. Everyone else is a gatherer. */
@@ -27,6 +28,9 @@ export interface Game {
   oil: number;
   shardsDelivered: number;
   shardsNeeded: number;
+  island: Island;
+  /** What lies on the ground. */
+  things: Thing[];
   players: Player[];
 }
 
@@ -37,14 +41,17 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
 
   const random = createRandom(seed);
   const carrier = Math.floor(random() * playerIds.length);
+  const island = createIsland(random);
   return {
     timeLeft: CONFIG.roundSeconds,
     oil: CONFIG.oilSeconds,
     shardsDelivered: 0,
     shardsNeeded,
+    island,
+    things: placeThings(island, shardsNeeded + CONFIG.extraShards, random),
     players: playerIds.map((id, index) => ({
       id,
-      position: { x: 0, y: 0 },
+      position: startPlace(island, index),
       facing: { x: 0, y: 1 },
       carries: index === carrier ? "lantern" : null,
       warmth: CONFIG.warmthSeconds,
