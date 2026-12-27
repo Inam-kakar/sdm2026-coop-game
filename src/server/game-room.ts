@@ -4,7 +4,7 @@ import { CONFIG } from "../game/config.ts";
 import { createGame, type Game } from "../game/state.ts";
 import { type Input, step } from "../game/step.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
-import { copyGame, RoomState } from "./room-state.ts";
+import { copyGame, copyIsland, RoomState } from "./room-state.ts";
 
 const STEPS_PER_SECOND = 30;
 
@@ -57,6 +57,7 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     if (this.#broken) return;
     const ids = this.clients.map(({ sessionId }) => sessionId);
     this.#game = ids.length < CONFIG.minPlayers ? null : createGame(this.nextSeed(), ids);
+    copyIsland(this.#game, this.state);
     copyGame(this.#game, this.state);
   }
 

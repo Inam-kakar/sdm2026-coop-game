@@ -3,6 +3,8 @@ import type { Game, Player } from "../game/state.ts";
 
 /** What the browsers see of one player. */
 const PlayerState = schema({
+  /** 1 to 4, for the name and the colour. */
+  number: t.uint8(),
   x: t.number(),
   y: t.number(),
   facingX: t.number(),
@@ -25,12 +27,26 @@ export const RoomState = schema({
   oil: t.number().default(0),
   shardsDelivered: t.number().default(0),
   shardsNeeded: t.number().default(0),
+  /** The rows of the map, one line for each. See Island in src/game/island.ts. Empty while the room waits. */
+  ground: t.string().default(""),
+  lighthouseX: t.number().default(0),
+  lighthouseY: t.number().default(0),
   /** The players of the round by session id, so a browser finds its own player. */
   players: t.map(PlayerState),
 });
 export type RoomState = SchemaType<typeof RoomState>;
 
-/** Copies the game into the state. Without a game the room is waiting. */
+/**
+ * Copies the map. It never changes during a round, so the room calls this once when a round starts
+ * and never in a step. The map is one text, so it is also one change for the browsers.
+ */
+export function copyIsland(game: Game | null, state: RoomState) {
+  state.ground = game?.island.ground.join("\n") ?? "";
+  state.lighthouseX = game?.island.lighthouse.x ?? 0;
+  state.lighthouseY = game?.island.lighthouse.y ?? 0;
+}
+
+/** Copies everything that a step can change. Without a game the room is waiting. */
 export function copyGame(game: Game | null, state: RoomState) {
   state.playing = game !== null;
   state.timeLeft = game?.timeLeft ?? 0;
@@ -43,8 +59,9 @@ export function copyGame(game: Game | null, state: RoomState) {
   for (const id of [...state.players.keys()]) {
     if (!ids.has(id)) state.players.delete(id);
   }
-  for (const player of players) {
+  for (const [index, player] of players.entries()) {
     const copy = state.players.get(player.id) ?? new PlayerState();
+    copy.number = index + 1;
     copyPlayer(player, copy);
     // The copy needs all its values before the browsers hear of it.
     if (!state.players.has(player.id)) state.players.set(player.id, copy);

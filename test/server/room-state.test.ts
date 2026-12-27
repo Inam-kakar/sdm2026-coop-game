@@ -1,6 +1,8 @@
+import { Encoder } from "@colyseus/schema";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../../src/game/state.ts";
-import { copyGame, RoomState } from "../../src/server/room-state.ts";
+import { step } from "../../src/game/step.ts";
+import { copyGame, copyIsland, RoomState } from "../../src/server/room-state.ts";
 
 const WAITING = {
   playing: false,
@@ -8,6 +10,9 @@ const WAITING = {
   oil: 0,
   shardsDelivered: 0,
   shardsNeeded: 0,
+  ground: "",
+  lighthouseX: 0,
+  lighthouseY: 0,
   players: {},
 };
 
@@ -30,9 +35,19 @@ describe("copyGame", () => {
       oil: 12,
       shardsDelivered: 1,
       shardsNeeded: 4,
+      // The map is not here. Only copyIsland copies it.
+      ground: "",
+      lighthouseX: 0,
+      lighthouseY: 0,
       players: {
-        a: { x: 21, y: 22, facingX: -1, facingY: 0, carries: "shard", warmth: 3, frozen: true },
-        b: { x: 31, y: 32, facingX: 0, facingY: -1, carries: "", warmth: 5, frozen: false },
+        a: {
+          ...{ number: 1, x: 21, y: 22, facingX: -1, facingY: 0 },
+          ...{ carries: "shard", warmth: 3, frozen: true },
+        },
+        b: {
+          ...{ number: 2, x: 31, y: 32, facingX: 0, facingY: -1 },
+          ...{ carries: "", warmth: 5, frozen: false },
+        },
       },
     });
   });
@@ -42,6 +57,7 @@ describe("copyGame", () => {
     copyGame(createGame(1, ["a", "b", "c"]), state);
     copyGame(createGame(1, ["a", "c"]), state);
     expect([...state.players.keys()]).toEqual(["a", "c"]);
+    expect([...state.players.values()].map(({ number }) => number)).toEqual([1, 2]);
   });
 
   it("shows that the room waits when there is no game", () => {
@@ -50,5 +66,45 @@ describe("copyGame", () => {
     copyGame(createGame(1, ["a", "b"]), state);
     copyGame(null, state);
     expect(state.toJSON()).toEqual(WAITING);
+  });
+});
+
+describe("copyIsland", () => {
+  it("copies the map and the place of the lighthouse", () => {
+    const game = createGame(1, ["a", "b"]);
+    game.island.lighthouse = { x: 21.5, y: 22.5 };
+    const state = new RoomState();
+    copyIsland(game, state);
+    expect(state.ground.split("\n")).toEqual(game.island.ground);
+    expect(state).toMatchObject({ lighthouseX: 21.5, lighthouseY: 22.5 });
+  });
+
+  it("takes the map away when there is no game", () => {
+    const state = new RoomState();
+    copyIsland(createGame(1, ["a", "b"]), state);
+    copyIsland(null, state);
+    expect(state.toJSON()).toEqual(WAITING);
+  });
+
+  it("sends the map when the round starts, and not with a step", () => {
+    const state = new RoomState();
+    const encoder = new Encoder(state);
+    /** The number of bytes that go to the browsers now. */
+    const send = () => {
+      const { byteLength } = encoder.encode();
+      encoder.discardChanges();
+      return byteLength;
+    };
+    const game = createGame(1, ["a", "b"]);
+    const tiles = game.island.ground.join("").length;
+    copyIsland(game, state);
+    copyGame(game, state);
+    expect(send()).toBeGreaterThan(tiles);
+
+    const input = { move: { x: -1, y: 0 }, act: false };
+    copyGame(step(game, new Map([["a", input]]), 1), state);
+    const bytes = send();
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThan(100);
   });
 });
