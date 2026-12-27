@@ -19,6 +19,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
 | `.claude/hooks/`                                              | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on  |
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
+| `HARNESS.md`                                                  | What each part of the harness prevents, and which real mistakes it caught                  |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
 | `.claude/skills/`                                             | Steps for work that comes back: `start-issue` and `open-pr`                                |
 
