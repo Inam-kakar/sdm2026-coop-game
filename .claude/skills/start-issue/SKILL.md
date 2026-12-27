@@ -14,11 +14,14 @@ Do the steps in this order. When a step says stop, tell the human why and change
 ```
 gh issue view <number> --json number,title,state,labels,body,projectItems
 gh pr list --state open --json number,title,headRefName,files
+git ls-remote --heads origin "*/<number>-*"
+git branch --list "*/<number>-*"
 ```
 
 Stop when one of these is true:
 
 - The issue is closed, or an open pull request already belongs to it.
+- One of the last two commands shows a branch. Somebody already started this issue, on GitHub or on this computer. Ask the human what to do with that branch.
 - It is in Backlog on the board, and the human did not name it. Only the human takes issues out of there.
 - It has no label, no goal or no "Done when" list.
 - A point under "Done when" can't be checked. Suggest better words for it.
@@ -37,7 +40,15 @@ git config user.email
 
 All three must belong to the human who owns the repository. If one shows an AI or somebody else, stop. Never copy the email address into a text.
 
-## 3. Make the branch
+## 3. Claim the issue
+
+```
+npm run board -- <number> "In progress"
+```
+
+Do this before you make the branch. If the board says that the issue is already In progress, stop and ask the human, because another agent may work on it.
+
+## 4. Make the branch
 
 Look at `git worktree list` and `git status --short` first. Then pick one way.
 
@@ -59,12 +70,6 @@ Then run `npm ci`.
 
 - Changes that you did not make belong to the human. Leave them alone and use the second way.
 - The type is one of feat, fix, docs, style, refactor, perf, test, build, ci or chore.
-
-## 4. Move the issue
-
-```
-npm run board -- <number> "In progress"
-```
 
 ## 5. Say how you will prove it
 

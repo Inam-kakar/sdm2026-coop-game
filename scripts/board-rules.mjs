@@ -35,6 +35,12 @@ export async function moveIssue(issue, typed, board, settle = async () => {}) {
 
   const before = board.read(issue);
   if (before.status === "Done") throw new Error(`Issue #${issue} is Done. Open a new issue.`);
+  // Starting is the only move that claims an issue, so it must not work twice.
+  if (status === "In progress" && before.status === status) {
+    throw new Error(
+      `Issue #${issue} is already In progress, maybe another agent works on it. Stop and ask the human.`,
+    );
+  }
   board.write(before.itemId ?? board.add(before.issueId), status);
 
   await settle();
