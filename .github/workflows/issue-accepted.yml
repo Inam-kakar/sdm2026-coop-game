@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
-      - run: node scripts/issue-accepted.mjs "$PULL_REQUEST"
+      - run: node scripts/not-on-main.mjs "$PULL_REQUEST"
         env:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           # The normal token of a workflow can't read a project board.
