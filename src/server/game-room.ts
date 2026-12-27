@@ -14,6 +14,12 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   override state = new RoomState();
   /** No buffer, because only the newest input counts: it says which keys are down now. */
   override inputs = this.defineInput(PlayerInput, { bufferMaxSize: 0 });
+  /**
+   * Colyseus disconnects a client that sends more. A browser sends at most 60 inputs in a second.
+   * After a gap in the network they all arrive at once, but a gap of 9 seconds already ends the
+   * connection (three pings without an answer). So an honest client never gets over 600.
+   */
+  override maxMessagesPerSecond = 600;
 
   /** The real game. The state above is only a copy of it. Null while the room waits. */
   #game: Game | null = null;
