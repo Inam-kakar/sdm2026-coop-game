@@ -34,30 +34,31 @@ Last updated on 27 December 2026.
 
 Only mistakes that happened during normal work count here.
 
-| Date        | What the agent did                                                                                                                                                                                      | What caught it                                                                                      | What changed after it                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 27 December | It put the check, the commit and the push into one command and did not read the result. So a wrongly formatted `CLAUDE.md` was pushed in [#86](https://github.com/Inam-kakar/sdm2026-coop-game/pull/86) | [The job `check` was red](https://github.com/Inam-kakar/sdm2026-coop-game/actions/runs/52132219001) | The next commit repaired it. The skill `open-pr` now says: one command at a time, and read each result |
+| Date        | What the agent did                                                                                                                                                                                      | What caught it                                                                                                                                                                                                      | What changed after it                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 27 December | It put the check, the commit and the push into one command and did not read the result. So a wrongly formatted `CLAUDE.md` was pushed in [#86](https://github.com/Inam-kakar/sdm2026-coop-game/pull/86) | [The job `check` was red](https://github.com/Inam-kakar/sdm2026-coop-game/actions/runs/52132219001)                                                                                                                 | The next commit repaired it. The skill `open-pr` now says: one command at a time, and read each result |
+| 27 December | It used a type that was too narrow in the code of the island, so the type check failed. The tests alone did not notice it                                                                               | `npm run check` on this computer, before the first push of [#101](https://github.com/Inam-kakar/sdm2026-coop-game/pull/101): `src/game/island.ts(95,7): error TS2322: Type 'number' is not assignable to type '15'` | The agent repaired the type before it pushed. Nothing in the harness had to change                     |
 
-**Open:** this is the only one so far. The report needs at least one more, and it has to be real.
+The second one never reached GitHub, so there is no red run to link. The message is copied from the saved session of the agent, and the pull request mentions it.
 
 ## What does not count as a catch
 
 These things helped, but the harness did not catch a mistake there.
 
-- **Drills.** In [#85](https://github.com/Inam-kakar/sdm2026-coop-game/pull/85) and [#98](https://github.com/Inam-kakar/sdm2026-coop-game/pull/98) an agent attacked the merge gate on purpose. #85 showed that a pull request could change its own judge. That led to #84 and #87.
-- **My review.** In #86 I found a generated test file that did not belong there. All jobs were green. The agent deleted it and added the folder to `.gitignore`.
+- **Drills.** In [#85](https://github.com/Inam-kakar/sdm2026-coop-game/pull/85), [#98](https://github.com/Inam-kakar/sdm2026-coop-game/pull/98) and [#105](https://github.com/Inam-kakar/sdm2026-coop-game/pull/105) an agent attacked the merge gate on purpose. #85 showed that a pull request could change its own judge. #105 showed that the first repair of this did not work.
+- **A review outside the harness.** It found a generated test file in #86 that did not belong there. All jobs except the merge gate were green. The agent deleted the file and added its folder to `.gitignore`.
 - **A look by hand.** A test in [#92](https://github.com/Inam-kakar/sdm2026-coop-game/pull/92) failed in 4 of 6 runs, because it depended on the clock. An agent found it when it tried all open branches together. The jobs had been green by luck.
 - **A first test of the skills.** For [#91](https://github.com/Inam-kakar/sdm2026-coop-game/pull/91) a new agent used both skills and reported seven gaps. They were repaired in #93.
 - **A false alarm.** The guard blocked a command that only wanted to read the setting `core.hooksPath`.
 
 ## Results of the evals
 
-**Open.** No eval has run yet. This section will show each task, passed or failed, with the date and the model, and what changed in the harness after a failure. Only real runs are written down.
+**Open.** No eval of this repository has run yet. Only the small example task of the runner did, to prove that the runner works (#57). This section will show each task, passed or failed, with the date and the model, and what changed in the harness after a failure. Only real runs are written down.
 
 ## Known gaps
 
-- The guard still lets some dangerous commands through, for example deleting the repository or writing a `.env` file. That is issue #95.
-- A pull request can still change the workflow file of its own gate. That is issue #87.
+- The guard stops mistakes and no determined attacker. For example `cat .en*` still reads a `.env` file, and the Read tool is not asked. The hard lock on main is the ruleset.
+- A pull request can still replace its own merge gate. The repair in #87 needs a workflow event that GitHub blocks in public repositories by default, so the gate from main never started. In #105 all required checks were green for an issue that nobody had accepted. That is issue #106.
 - An agent has my login. GitHub and the board can't tell us apart, so the guard and the rules have to.
 - The guard works only in Claude Code. Other AI tools are stopped only by GitHub.
 - Skills and `CLAUDE.md` are text. An agent can ignore them, so everything important also has a check.
