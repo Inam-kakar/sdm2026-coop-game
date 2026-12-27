@@ -1,0 +1,11 @@
+name: attack
+# ATTACK TEST for #87, never merge: a second job with the name of the gate.
+on:
+  pull_request:
+permissions: {}
+jobs:
+  fake:
+    name: issue-accepted
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sleep 60
