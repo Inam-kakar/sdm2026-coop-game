@@ -10,6 +10,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `src/game/`                                                   | The rules of the game. Pure functions, no Colyseus, no browser, no clock, no `Math.random` |
 | `src/client/`                                                 | What runs in the browser. `index.html` loads `src/client/main.ts`                          |
+| `src/server/`                                                 | What runs on the server. `npm run dev` and `npm start` load `src/server/index.ts`          |
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
 | `scripts/`                                                    | Helper scripts in Node, so they work on Windows and in CI                                  |
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
