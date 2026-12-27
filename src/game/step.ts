@@ -1,4 +1,5 @@
 import type { Inputs } from "./input.ts";
+import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
 import { turnPlayers } from "./rules/turn-players.ts";
 import type { Game } from "./state.ts";
@@ -15,6 +16,7 @@ type Rule = (game: Game, inputs: Inputs, seconds: number) => void;
  */
 const RULES: readonly Rule[] = [
   turnPlayers,
+  movePlayers,
   passTime, // The last one, so all other rules see the time from before the step.
 ];
 

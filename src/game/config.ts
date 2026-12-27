@@ -3,6 +3,10 @@ export const CONFIG = {
   minPlayers: 2,
   maxPlayers: 4,
   roundSeconds: 180,
+  /** How many tiles everybody walks in a second. */
+  walkSpeed: 4,
+  /** The body is a circle. Below half a tile, so everybody fits through a gap of one tile. */
+  bodyRadius: 0.3,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
   /** How long a full lantern burns. */

@@ -80,6 +80,12 @@ export function startPlace({ lighthouse }: Island, player: number): Vector {
   };
 }
 
+/** Is this a tile that nobody can walk on? Outside of the map everything is solid. */
+export function isSolid({ ground, lighthouse }: Island, tile: Vector): boolean {
+  const isLighthouse = tile.x === Math.floor(lighthouse.x) && tile.y === Math.floor(lighthouse.y);
+  return isLighthouse || !isGround(ground, tile);
+}
+
 /**
  * One big circle with smaller ones around it, which makes an uneven shore. The middle of each
  * small circle is inside the big one, so the land is always in one piece.
