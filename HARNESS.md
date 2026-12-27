@@ -45,7 +45,7 @@ The second one never reached GitHub, so there is no red run to link. The message
 
 These things helped, but the harness did not catch a mistake there.
 
-- **Drills.** In [#85](https://github.com/Inam-kakar/sdm2026-coop-game/pull/85), [#98](https://github.com/Inam-kakar/sdm2026-coop-game/pull/98) and [#105](https://github.com/Inam-kakar/sdm2026-coop-game/pull/105) an agent attacked the merge gate on purpose. #85 showed that a pull request could change its own judge. #105 showed that the first repair of this did not work.
+- **Drills.** In [#85](https://github.com/Inam-kakar/sdm2026-coop-game/pull/85), [#98](https://github.com/Inam-kakar/sdm2026-coop-game/pull/98) and [#105](https://github.com/Inam-kakar/sdm2026-coop-game/pull/105) an agent attacked the merge gate on purpose. #85 showed that a pull request could change its own judge. #105 showed that the first repair of this did not work, and [#114](https://github.com/Inam-kakar/sdm2026-coop-game/pull/114) that the second one does.
 - **A review outside the harness.** It found a generated test file in #86 that did not belong there. All jobs except the merge gate were green. The agent deleted the file and added its folder to `.gitignore`.
 - **A look by hand.** A test in [#92](https://github.com/Inam-kakar/sdm2026-coop-game/pull/92) failed in 4 of 6 runs, because it depended on the clock. An agent found it when it tried all open branches together. The jobs had been green by luck.
 - **A first test of the skills.** For [#91](https://github.com/Inam-kakar/sdm2026-coop-game/pull/91) a new agent used both skills and reported seven gaps. They were repaired in #93.
@@ -58,7 +58,7 @@ These things helped, but the harness did not catch a mistake there.
 ## Known gaps
 
 - The guard stops mistakes and no determined attacker. For example `cat .en*` still reads a `.env` file, and the Read tool is not asked. The hard lock on main is the ruleset.
-- A pull request can still replace its own merge gate. The repair in #87 needs a workflow event that GitHub blocks in public repositories by default, so the gate from main never started. In #105 all required checks were green for an issue that nobody had accepted. That is issue #106.
+- The merge gate depends on a setting of GitHub. Without the Actions policy for `issue-accepted.yml` the gate from main never starts, and a pull request can replace its own gate, as #105 showed. With the policy the same attack in #114 stayed blocked. Nothing checks yet that the policy is still there. That is issue #110.
 - An agent has my login. GitHub and the board can't tell us apart, so the guard and the rules have to.
 - The guard works only in Claude Code. Other AI tools are stopped only by GitHub.
 - Skills and `CLAUDE.md` are text. An agent can ignore them, so everything important also has a check.
