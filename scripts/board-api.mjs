@@ -53,6 +53,23 @@ function read(issue) {
   };
 }
 
+/**
+ * @param {number} pullRequest
+ * @returns {{ body: string, branch: string }}
+ */
+export function readPullRequest(pullRequest) {
+  const { repository } = graphql(
+    `query($owner: String!, $repo: String!, $number: Int!) {
+      repository(owner: $owner, name: $repo) {
+        pullRequest(number: $number) { body headRefName }
+      }
+    }`,
+    { owner: OWNER, repo: REPO, number: pullRequest },
+  );
+  const { body, headRefName } = repository.pullRequest;
+  return { body, branch: headRefName };
+}
+
 function describeBoard() {
   const { user } = graphql(
     `query($owner: String!, $board: Int!) {
