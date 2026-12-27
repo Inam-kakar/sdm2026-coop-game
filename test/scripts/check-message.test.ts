@@ -54,10 +54,11 @@ describe("the commit-msg hook", () => {
   });
 
   it("lets a merge commit through", () => {
+    // Two commits with the same text in the same second are one commit. Then nothing is merged.
     git("switch", "-c", "other");
-    commit(GOOD);
+    expect(commit("feat: work on the branch\n\nRefs #12").status).toBe(0);
     git("switch", "main");
-    commit(GOOD);
+    expect(commit("feat: work on main\n\nRefs #12").status).toBe(0);
     expect(git("merge", "--no-ff", "other").status).toBe(0);
     expect(git("log", "-1", "--format=%s").stdout).toContain("Merge branch");
   });
