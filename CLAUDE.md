@@ -13,6 +13,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `src/server/`                                                 | What runs on the server. `npm run dev` and `npm start` load `src/server/index.ts`          |
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
 | `scripts/`                                                    | Helper scripts in Node, so they work on Windows and in CI                                  |
+| `.githooks/`                                                  | Git runs these before it saves a commit. `npm install` turns them on                       |
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
 | `scripts/board-rules.mjs`                                     | What an agent may do on the board                                                          |
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
@@ -42,7 +43,7 @@ Update this table in the same pull request that adds a folder. Planned folders a
 1. **Issue first.** Every change has an issue with a label, a goal and a "Done when" checklist. No issue, no change.
 2. **Start.** Move the issue to In progress. Make one branch from `main`, named `<type>/<issue>-<short-description>`, for example `feat/12-room-codes`.
 3. **Build.** Do what the issue asks and nothing more. Write down other ideas as new issues.
-4. **Commit.** Use Conventional Commits, for example `feat: add room codes`. Put `Refs #12` on a line of its own. Keep the `Co-Authored-By:` trailer for the AI. The author is always the human, so check `git config user.name` and `git config user.email` before the first commit.
+4. **Commit.** Use Conventional Commits, for example `feat: add room codes`. Put `Refs #12` on a line of its own. Keep the `Co-Authored-By:` trailer for the AI. The author is always the human, so check `git config user.name` and `git config user.email` before the first commit. A git hook refuses a wrong message, so read what it says and repair the message.
 5. **Check.** Run `npm run check`. Repair the cause of a failure.
 6. **Pull request.** One per issue, into `main`, with `Closes #12` and the template filled in. Say first what failed or was not tested.
 7. **Hand over.** Move the issue to QA, tell the human what to try, and stop.

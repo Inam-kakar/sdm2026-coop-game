@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git runs this before it saves a commit. The rules are the same as in the job "commits".
+exec node "$(dirname "$0")/../scripts/check-message.mjs" "$1"
