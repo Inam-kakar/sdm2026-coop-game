@@ -1,5 +1,6 @@
 // Decides which actions of an agent are too dangerous. Pure, so every rule has a test.
 // This stops mistakes. The real lock is the ruleset on GitHub, which holds even without this hook.
+import { DATES, judgeNames, judgePath } from "./forbidden-names.mjs";
 import { program, splitCommands } from "./shell-words.mjs";
 
 const MERGE = "only the human merges a pull request";
@@ -11,6 +12,14 @@ const MAIN = "main changes only through a pull request";
 const HOOKS = "never skip the git hooks, repair the cause";
 const BRANCH = "name the branch you push, for example `git push -u origin feat/12-room-codes`";
 const HIDDEN = "a GraphQL request from a file can't be checked, write the query in the command";
+const RULES =
+  "only the human changes the rules that protect main. Reading them is fine: `npm run check:ruleset`";
+const REPOSITORY = "only the human deletes the repository or changes its settings, so ask them";
+const SECRETS = "only the human sets or deletes a secret. Tell them its name, never its value";
+
+// The options of gh, curl and Invoke-RestMethod that send data. Then the request writes.
+const SENDS =
+  /^(-[fFdT]|-[sSLki]+[dFT]|--(raw-)?field|--input|--data|--json|--form|--upload|-[Bb]ody|-[Ii]n[Ff]ile)/;
 
 /** @typedef {[RegExp, string]} Rule */
 
@@ -19,12 +28,26 @@ const GRAPHQL = [
   [/mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch\b/i, MERGE],
   [/(add|submit|update|dismiss)PullRequestReview|\baddComment\b/i, REVIEW],
   [/(update|clear)ProjectV2ItemFieldValue|\bcloseIssue\b/i, STATUS],
+  [/(create|update|delete)(RepositoryRuleset|BranchProtectionRule)\b/i, RULES],
 ];
 /** @type {Rule[]} */
 const REST_WRITES = [
   [/pulls\/[^/\s]+\/merge\b|\/merges\b/i, MERGE],
   [/(pulls|issues)\/[^/\s]+\/(reviews|comments)\b|(pulls|issues)\/comments\b/i, REVIEW],
   [/git\/refs\/heads\/(main|master)\b/i, MAIN],
+];
+// These look at one word, so a sentence about an address is no request.
+/** @type {Rule[]} */
+const ADDRESS_WRITES = [
+  [/^\S*\/rulesets([/?#]\S*)?$/i, RULES],
+  [/^\S*\/branches\/\S+\/protection([/?#]\S*)?$/i, RULES],
+  [/^\S*\/secrets\/\S*$/i, SECRETS],
+  // The address of the repository itself. What the request changes can be in a file, so all of
+  // them are blocked. A variable can hold the owner and the name together.
+  [
+    /^(\S*\/)?(repos\/(\$\w+|[^/\s]+\/[^/?#\s]+)|repositories\/[^/?#\s]+)\/?([?#]\S*)?$/i,
+    REPOSITORY,
+  ],
 ];
 /** @type {Rule[]} */
 const MCP_TOOLS = [
@@ -45,6 +68,11 @@ export function judge(event) {
   if (!isRecord(input)) throw new Error("the input has no tool input");
 
   if (tool.startsWith("mcp__")) return judgeMcp(tool, input);
+  if (tool === "Edit" || tool === "Write" || tool === "NotebookEdit") {
+    const path = tool === "NotebookEdit" ? input.notebook_path : input.file_path;
+    if (typeof path !== "string" || path === "") throw new Error(`${tool} has no file path`);
+    return judgePath(path);
+  }
   // A Monitor can also watch a web socket. Then there is no command.
   if (tool === "Monitor" && input.command === undefined && input.ws !== undefined) return null;
   if (typeof input.command !== "string") throw new Error(`${tool} has no command`);
@@ -64,6 +92,12 @@ function judgeMcp(tool, input) {
     if (typeof input.branch !== "string" || isMain(input.branch)) return MAIN;
   }
   if (/issue_write$/.test(tool) && input.state === "closed") return STATUS;
+  // Reading is blocked as well, because it would bring the secret into the conversation.
+  for (const file of [input, ...(Array.isArray(input.files) ? input.files : [])]) {
+    if (!isRecord(file)) continue;
+    const forbidden = judgePath(file.path) ?? judgePath(file.file_path);
+    if (forbidden) return forbidden;
+  }
   // Terminals and similar tools run what is in "command". Which shell it is can't be seen.
   if (typeof input.command !== "string") return null;
   return judgeCommand(input.command, false) ?? judgeCommand(input.command, true);
@@ -75,8 +109,9 @@ function judgeMcp(tool, input) {
  * @returns {string | null}
  */
 export function judgeCommand(command, powershell = false) {
-  for (const words of splitCommands(command, powershell)) {
-    const reason = judgeRequest(words) ?? judgePrograms(words);
+  for (const { words, isText } of splitCommands(command, powershell)) {
+    const names = isText ? null : judgeNames(words);
+    const reason = judgeRequest(words) ?? judgePrograms(words) ?? names;
     if (reason) return reason;
   }
   return null;
@@ -104,15 +139,18 @@ function judgeRequest(words) {
   if (mutation) return mutation;
   if (/\bgraphql\b/.test(text) && /(^|\s)--input\b|query=@/.test(text)) return HIDDEN;
 
-  const method = /(?:^|\s)(?:-X|--method|--request|-Method)[\s=]*([A-Za-z]+)/.exec(text)?.[1];
-  const sends = words.some((word) =>
-    /^(-[fFd]|--(raw-)?field|--input|--data|--json|-Body)/.test(word),
-  );
-  const writes = method ? method.toUpperCase() !== "GET" : sends;
+  // PowerShell accepts a shortened -Method in any case, and curl a joined -sX. The last one counts,
+  // so every method has to be GET. A variable is not GET either.
+  const methods = [
+    ...text.matchAll(/(?:^|\s)(?:-[a-zA-Z]*X|--method|--req\w*|-[Mm][Ee]\w*)[\s=:]*(\S+)/g),
+  ].map((match) => match[1]?.toUpperCase());
+  const sends = words.some((word) => SENDS.test(word));
+  const writes = methods.length > 0 ? methods.some((method) => method !== "GET") : sends;
   if (!writes) return null;
   if (words.some((word) => /^(-[fF])?state=closed/.test(word))) return STATUS;
   if (/\/contents\//.test(text) && !/branch=(?!main\b|master\b)/.test(text)) return MAIN;
-  return find(REST_WRITES, text);
+  const address = words.map((word) => find(ADDRESS_WRITES, word)).find(Boolean);
+  return find(REST_WRITES, text) ?? address ?? null;
 }
 
 /** @param {string[]} words everything after "git" */
@@ -121,6 +159,16 @@ function judgeGit(words) {
   if (words.some((word) => /^core\.hookspath/i.test(word) || /^--no-veri/.test(word))) return HOOKS;
   const [name, ...args] = withoutOptions(words, /^(-C|-c|--git-dir|--work-tree|--namespace)$/);
   if (name === "commit" && args.some((word) => /^-(?![mFCct])[a-zA-Z]*n/.test(word))) return HOOKS;
+  // The date of the commit, and the options of rebase and am that change dates.
+  if (name === "commit" && args.some((word) => /^--da[a-z]*(=|$)/.test(word))) return DATES;
+  if (name === "rebase" || name === "am") {
+    if (args.some((word) => /^--(com|ignore-d|reset-a)/.test(word))) return DATES;
+    // git rebase --exec runs a command after every commit.
+    for (const word of args.filter((arg) => /\s/.test(arg))) {
+      const reason = judgeCommand(word.replace(/^(-x|--exec=)/, ""));
+      if (reason) return reason;
+    }
+  }
   return name === "push" ? judgePush(args) : null;
 }
 
@@ -162,6 +210,9 @@ function judgeGh(words) {
   }
   if (group === "issue" && action === "comment") return REVIEW;
   if (group === "issue" && action === "close") return STATUS;
+  if (group === "repo" && action === "delete") return REPOSITORY;
+  if (group === "repo" && words.some((word) => /^--visibility\b/.test(word))) return REPOSITORY;
+  if (group === "secret" && action && !/^(list|ls)$/.test(action)) return SECRETS;
   if (group === "project" && action === "item-edit") return STATUS;
   return null;
 }
