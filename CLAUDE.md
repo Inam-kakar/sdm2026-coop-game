@@ -19,6 +19,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
+| `.claude/skills/`                                             | Steps for work that comes back: `start-issue` and `open-pr`                                |
 
 Update this table in the same pull request that adds a folder. Planned folders are `src/server/`, `src/bots/`, `evals/`, `.claude/` and `.githooks/`.
 
@@ -39,6 +40,8 @@ Update this table in the same pull request that adds a folder. Planned folders a
 | `npm audit --audit-level=high`            | The dependency part of the security job                |
 
 ## Workflow
+
+The skill `start-issue` does steps 1 and 2, and `open-pr` does steps 5 to 7. Use them for every issue.
 
 1. **Issue first.** Every change has an issue with a label, a goal and a "Done when" checklist. No issue, no change.
 2. **Start.** Move the issue to In progress. Make one branch from `main`, named `<type>/<issue>-<short-description>`, for example `feat/12-room-codes`.
