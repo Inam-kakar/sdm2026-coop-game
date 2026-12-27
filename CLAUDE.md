@@ -81,6 +81,7 @@ An issue is ready for QA when all of this is true:
 
 - Tests use Vitest and live in `test/`, with names like `random.test.ts`.
 - Every game rule has tests for the normal case, the border and the case that must not work. Use a fixed seed and pass the time in, so a test never depends on luck or on the clock.
+- Numbers that change how the game feels live only in `src/game/config.ts`. Tests read them from there, so tuning a number breaks no test.
 - For a bug, first write a test that fails because of it.
 - Checks and guards need tests with bad input. A guard that breaks has to block.
 - Never delete, skip or weaken a test to get green. If a test is wrong, say why in the pull request.
