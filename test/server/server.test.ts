@@ -53,6 +53,12 @@ describe("the built game", () => {
     expect(response.headers.get("content-type")).toContain("javascript");
   });
 
+  it("serves the same page for the link to a room", async () => {
+    const link = await fetch(`${address}/?room=ABCD`);
+    expect(link.status).toBe(200);
+    expect(await link.text()).toBe(await (await fetch(address)).text());
+  });
+
   /** Asks again and again until the server answers, or shows why it does not. */
   async function waitFor(url: string) {
     for (let tries = 0; tries < 100; tries++) {
