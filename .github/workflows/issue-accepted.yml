@@ -1,0 +1,27 @@
+name: issue-accepted
+
+# The human gate. It stays red until a person moves the issue to Accepted and submits a review.
+# Never add an "if" to this job: GitHub counts a skipped job as passed.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  issue-accepted:
+    name: issue-accepted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: node scripts/issue-accepted.mjs "$PULL_REQUEST"
+        env:
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          # The normal token of a workflow can't read a project board.
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
