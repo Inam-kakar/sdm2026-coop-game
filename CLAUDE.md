@@ -20,7 +20,7 @@ This file is the single source of truth for agents and people. The [assignment](
 
 Update this table in the same pull request that adds a folder. Planned folders are `src/server/`, `src/bots/`, `evals/`, `.claude/` and `.githooks/`.
 
-`src/game/` gets the time and the random seed from outside. The server owns the game state, and clients send only input. A bot sends the same input as a person, through the same server code.
+`src/game/` gets the time and the random seed from outside. `npm run check` fails when it imports code from outside or uses a name that `scripts/purity-rules.mjs` does not allow. The server owns the game state, and clients send only input. A bot sends the same input as a person, through the same server code.
 
 ## Commands
 
