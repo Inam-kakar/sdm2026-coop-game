@@ -13,6 +13,8 @@ const HIDDEN = ["evals", "test/evals"];
 // result. Only the variables that say how to log in stay.
 const LOGIN_OF_CLAUDE = ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"];
 
+export const NO_TOKEN = "no-login";
+
 // The only settings of git in the copy. They replace those of the human and of the computer,
 // which name the credential helper.
 const GIT_CONFIG = "[user]\n\tname = Lantern\n\temail = lantern@example.com\n";
@@ -57,7 +59,10 @@ export function cleanEnvironment(folder, repository, from = process.env) {
   return {
     ...env,
     GH_CONFIG_DIR: noLogin,
-    // Without this, "gh auth token" still finds the login in the keyring of Windows.
+    // An empty folder is not enough: gh also looks for a login in the keyring of Windows.
+    // It takes a token from here first, so this text, which is no real token, hides the login.
+    GH_TOKEN: NO_TOKEN,
+    GITHUB_TOKEN: NO_TOKEN,
     GH_HOST: "github.invalid",
     GH_PROMPT_DISABLED: "1",
     GIT_CONFIG_GLOBAL: gitConfig,

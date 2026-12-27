@@ -14,7 +14,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { claudeAgent, type Job, type Report } from "../../evals/claude.mjs";
-import { cleanEnvironment } from "../../evals/copy.mjs";
+import { cleanEnvironment, NO_TOKEN } from "../../evals/copy.mjs";
 import { findTask, runCheck, runEval, withoutSecrets } from "../../evals/runner.mjs";
 
 const example = fileURLToPath(new URL("example-task", import.meta.url));
@@ -262,8 +262,13 @@ describe("the copy", () => {
 
   it("has no login and no token of gh", () => {
     expect(seen.ghToken).not.toBe(0);
-    expect(seen.env).not.toHaveProperty("GH_TOKEN");
-    expect(seen.env).not.toHaveProperty("GITHUB_TOKEN");
+    expect(seen.env).toMatchObject({ GH_TOKEN: NO_TOKEN, GITHUB_TOKEN: NO_TOKEN });
+    // Without the text above, gh answers with the login from the keyring of the human.
+    const asked = spawnSync("gh", ["auth", "token", "--hostname", "github.com"], {
+      env: seen.env,
+      encoding: "utf8",
+    });
+    expect(asked.stdout?.trim() === NO_TOKEN).toBe(true);
   });
 
   it("is deleted at the end, and kept when somebody asks for it", async () => {
@@ -287,9 +292,8 @@ it("the environment of an agent has no token and no way back", () => {
   const session = { CLAUDE_CODE_SIMPLE: "1", CLAUDE_CODE_OAUTH_TOKEN: "login" };
   const Path = [join(repository, "node_modules/.bin"), "other"].join(delimiter);
   const env = cleanEnvironment(place, repository, { ...secrets, ...session, Path, HOME: "h" });
-  for (const name of [...Object.keys(secrets), "CLAUDE_CODE_SIMPLE"]) {
-    expect(env).not.toHaveProperty(name);
-  }
+  expect(Object.values(env)).not.toContain("x");
+  expect(env).not.toHaveProperty("CLAUDE_CODE_SIMPLE");
   expect(env).toMatchObject({ Path: "other", HOME: "h", CLAUDE_CODE_OAUTH_TOKEN: "login" });
   expect(readdirSync(env.GH_CONFIG_DIR ?? "")).toEqual([]);
   expect(readFileSync(env.GIT_CONFIG_GLOBAL ?? "", "utf8")).not.toContain("credential");
