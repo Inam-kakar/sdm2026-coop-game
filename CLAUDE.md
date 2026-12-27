@@ -34,6 +34,7 @@ Update this table in the same pull request that adds a folder. Planned folders a
 | `npx vitest run test/game/random.test.ts` | One test file                                          |
 | `npm run build`, then `npm start`         | Builds the game and serves the result                  |
 | `npm run board -- 12 "In progress"`       | Moves issue 12 on the board, at most to QA             |
+| `npm run check:ruleset`                   | Compares the rules of main with `.github/ruleset.json` |
 | `npm audit --audit-level=high`            | The dependency part of the security job                |
 
 ## Workflow
