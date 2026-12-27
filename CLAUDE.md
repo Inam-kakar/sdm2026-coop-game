@@ -21,7 +21,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `.claude/hooks/`                                              | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on  |
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
-| `.claude/skills/`                                             | Steps for work that comes back: `start-issue`, `open-pr` and `run-evals`                   |
+| `.claude/skills/`                                             | Steps for work that comes back. Each folder is one skill                                   |
 
 Update this table in the same pull request that adds a folder.
 
