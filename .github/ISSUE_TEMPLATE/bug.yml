@@ -1,0 +1,29 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens now
+      description: Steps to see it, the browser, the number of players and bots, and any error text.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Each point is something a person can check. Keep "- [ ]" at the start of the line.
+      value: |
+        - [ ] 
+        - [ ] 
+        - [ ] A test fails without the fix and passes with it
+    validations:
+      required: true

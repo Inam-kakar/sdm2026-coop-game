@@ -1,0 +1,29 @@
+name: Harness change
+description: Instructions, checks, workflows, hooks, skills or evals
+labels: [harness]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should an agent do better, or be unable to do?
+    validations:
+      required: true
+  - type: textarea
+    id: mistake
+    attributes:
+      label: Mistake it prevents
+      description: Which agent mistake made this necessary? Link the pull request or the run if it really happened.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Each point is something a person can check. Keep "- [ ]" at the start of the line.
+      value: |
+        - [ ] 
+        - [ ] 
+        - [ ] I saw it stop the wrong case and let the right case through
+    validations:
+      required: true
