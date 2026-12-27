@@ -15,7 +15,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
 | `scripts/board-rules.mjs`                                     | What an agent may do on the board                                                          |
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
-| `.claude/hooks/` | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on |
+| `.claude/hooks/`                                              | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on  |
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
 
