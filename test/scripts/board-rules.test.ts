@@ -78,6 +78,22 @@ describe("moveIssue", () => {
     expect(board.write).not.toHaveBeenCalled();
   });
 
+  it("refuses to start an issue twice", async () => {
+    const { board } = fakeBoard("Ready to development");
+    await moveIssue(12, "In progress", board);
+    await expect(moveIssue(12, "In progress", board)).rejects.toThrow("already In progress");
+    expect(board.write).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Backlog", "Ready to development", "QA", "Accepted"])(
+    "starts an issue from %s",
+    async (from) => {
+      const { board } = fakeBoard(from);
+      const moved = { from, to: "In progress" };
+      await expect(moveIssue(12, "In progress", board)).resolves.toEqual(moved);
+    },
+  );
+
   it.each([0, -1, 1.5, Number.NaN])("refuses the issue number %s", async (issue) => {
     const { board } = fakeBoard("Backlog");
     await expect(moveIssue(issue, "QA", board)).rejects.toThrow("must be a number");
