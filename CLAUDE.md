@@ -12,6 +12,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `src/client/`                                                 | What runs in the browser. `index.html` loads `src/client/main.ts`                          |
 | `src/server/`                                                 | What runs on the server. `npm run dev` and `npm start` load `src/server/index.ts`          |
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
+| `evals/`                                                      | Tasks that measure an agent in this repository, their runner and the real results          |
 | `scripts/`                                                    | Helper scripts in Node, so they work on Windows and in CI                                  |
 | `.githooks/`                                                  | Git runs these before it saves a commit. `npm install` turns them on                       |
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
@@ -20,7 +21,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `.claude/hooks/`                                              | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on  |
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
-| `.claude/skills/`                                             | Steps for work that comes back: `start-issue` and `open-pr`                                |
+| `.claude/skills/`                                             | Steps for work that comes back. Each folder is one skill                                   |
 
 Update this table in the same pull request that adds a folder.
 
@@ -36,6 +37,7 @@ Update this table in the same pull request that adds a folder.
 | `npm run format`                          | Repairs the format and simple lint problems            |
 | `npm run test`                            | Only the tests                                         |
 | `npx vitest run test/game/random.test.ts` | One test file                                          |
+| `npm run eval -- <task>`                  | Lets a real agent do a task and saves the result       |
 | `npm run build`, then `npm start`         | Builds the game and serves the result                  |
 | `npm run board -- 12 "In progress"`       | Moves issue 12 on the board, at most to QA             |
 | `npm run check:ruleset`                   | Compares the rules of main with `.github/ruleset.json` |
