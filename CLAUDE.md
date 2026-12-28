@@ -71,6 +71,7 @@ Never create an issue only to raise the count, and never split one change into s
 - An agent never merges, approves or reviews a pull request, and never comments on one. It has the login of the human, so it would look like the human did it. Write in the description instead.
 - An agent never turns on auto-merge.
 - The job `issue-accepted` stays red until the human accepted the issue and submitted a review. That is correct. Don't try to repair it.
+- The job runs once with the workflow file of main, for the event `pull_request_target`. GitHub blocks that event until the human allows it for `issue-accepted.yml` under Settings, Actions, Policies. Without it a pull request can replace its own gate.
 
 ## Definition of done
 
