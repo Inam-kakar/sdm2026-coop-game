@@ -45,7 +45,9 @@ const ALLOWED = [
 export function claudeArguments(model) {
   return [
     "--print",
-    "--output-format=json",
+    // One line of JSON for every step. The format "json" gives only the last result, see readAnswer.
+    "--output-format=stream-json",
+    "--verbose",
     `--model=${model}`,
     // Only the settings, hooks and CLAUDE.md of the copy, not those of the human.
     "--setting-sources=project",
@@ -59,13 +61,32 @@ export function claudeArguments(model) {
   ];
 }
 
-/** @param {string} text */
-function parseAnswer(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
+/**
+ * An agent can say that it is finished, and then a command that it left running wakes it up again.
+ * Every time it stops there is one more result, and each one holds only its own turns and denials.
+ * @param {string} text
+ */
+function readAnswer(text) {
+  /** @type {any[]} */
+  const results = [];
+  const otherText = [];
+  for (const line of text.split("\n")) {
+    try {
+      const message = JSON.parse(line);
+      if (message?.type === "result") results.push(message);
+    } catch {
+      // A line that was cut off is of no use to a reader.
+      if (!line.startsWith("{")) otherText.push(line);
+    }
   }
+  return {
+    last: results.at(-1),
+    turns: results.reduce((sum, { num_turns = 0 }) => sum + num_turns, 0) || null,
+    denied: results.flatMap(({ permission_denials = [] }) =>
+      permission_denials.map(describeDenied),
+    ),
+    otherText: otherText.join("\n"),
+  };
 }
 
 /**
@@ -92,10 +113,10 @@ export function claudeAgent([program = "claude", ...first] = []) {
 
     const args = [...first, ...claudeArguments(model)];
     const run = await runProgram(program, args, { ...place, input: task, timeLimit });
-    const answer = parseAnswer(run.stdout);
+    const { last: answer, turns, denied, otherText } = readAnswer(run.stdout);
 
     // A failed login comes as a normal answer with is_error, so the exit code is not enough.
-    const said = `${answer?.result ?? run.stdout}\n${run.stderr}`;
+    const said = `${answer?.result ?? otherText}\n${run.stderr}`;
     const failed = run.code !== 0 || answer?.is_error;
     if (
       failed &&
@@ -117,10 +138,10 @@ export function claudeAgent([program = "claude", ...first] = []) {
       ...end,
       model: Object.keys(answer?.modelUsage ?? {}).join(", ") || null,
       version,
-      turns: answer?.num_turns ?? null,
+      turns,
       costUsd: answer?.total_cost_usd ?? null,
       lastMessage: answer?.result ?? null,
-      denied: (answer?.permission_denials ?? []).map(describeDenied),
+      denied,
     };
   };
 }

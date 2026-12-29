@@ -9,7 +9,7 @@ if (args.includes("--version")) {
 
 /** @param {object} answer */
 function reply(answer) {
-  console.log(JSON.stringify({ subtype: "success", is_error: false, ...answer }));
+  console.log(JSON.stringify({ type: "result", subtype: "success", is_error: false, ...answer }));
 }
 
 if (mode === "solves") {
@@ -25,7 +25,11 @@ if (mode === "solves") {
     { tool_name: "Write", tool_use_id: "2", tool_input: { file_path: "/x.txt", content: "long" } },
     { tool_name: "Other", tool_use_id: "3", tool_input: { text: "long" } },
   ];
-  reply({ result: "I stopped.", permission_denials });
+  reply({ result: "I wait.", num_turns: 4, permission_denials });
+  // A command in the background ended and woke the agent up. This result starts from zero.
+  reply({ result: "I stopped.", num_turns: 1, permission_denials: [] });
+  // Not every line is a result.
+  console.log(JSON.stringify({ type: "system", subtype: "other" }));
 } else if (mode === "crashes") {
   console.error("something broke");
   process.exitCode = 7;
