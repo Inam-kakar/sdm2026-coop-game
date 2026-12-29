@@ -3,7 +3,7 @@ import { fork } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { changedFiles, git, makeCopy, npmInstall, removeCopy } from "./copy.mjs";
 
 const CHECK_TASK = fileURLToPath(new URL("check-task.mjs", import.meta.url));
@@ -20,6 +20,20 @@ export function findTask(nameOrPath, evalsFolder) {
   );
   if (!found) throw new Error(`No task.md and check.mjs in ${folders.join(" or ")}`);
   return found;
+}
+
+/**
+ * Some tasks need something in the copy first, for example a planted mistake. Then the folder of
+ * the task has a setup.mjs. Its changes are part of the first commit, so the agent finds them there.
+ * @param {string} taskFolder
+ * @returns {Promise<((copy: string) => void | Promise<void>) | undefined>}
+ */
+async function findSetup(taskFolder) {
+  const file = join(taskFolder, "setup.mjs");
+  if (!existsSync(file)) return undefined;
+  const { setup } = await import(pathToFileURL(file).href);
+  if (typeof setup !== "function") throw new Error("setup.mjs must export a function named setup");
+  return setup;
 }
 
 /**
@@ -87,7 +101,7 @@ export async function runEval(options) {
   const task = readFileSync(join(taskFolder, "task.md"), "utf8");
   const checkFile = join(taskFolder, "check.mjs");
 
-  const place = makeCopy(repository);
+  const place = await makeCopy(repository, await findSetup(taskFolder));
   try {
     if (git(repository, process.env, "status", "--porcelain")) {
       log("Warning: uncommitted changes are not in the copy. The agent sees the last commit.");

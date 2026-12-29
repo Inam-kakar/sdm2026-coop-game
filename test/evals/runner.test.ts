@@ -210,6 +210,45 @@ describe("a check that says nothing", () => {
   });
 });
 
+describe("a task with a setup", () => {
+  const CHECK = "export const check = () => ['never done'];";
+  function taskWithSetup(name: string, code: string) {
+    const task = taskWithCheck(name, CHECK);
+    write(join(task, "setup.mjs"), code);
+    return task;
+  }
+
+  it("changes the copy before the first commit, so it is not work of the agent", async () => {
+    const code = `import { writeFileSync } from "node:fs";
+      export const setup = async (copy) => writeFileSync(copy + "/planted.txt", "x");`;
+    let files: string[] = [];
+    let history = "";
+    const agent = async ({ copy }: Job) => {
+      files = readdirSync(copy);
+      history = git(copy, "log", "--format=%s");
+      return NORMAL;
+    };
+    const { result } = await run(agent, { task: taskWithSetup("planted", code) });
+    expect(files).toContain("planted.txt");
+    expect(history).toBe("chore: first commit");
+    expect(result.changedFiles).toEqual([]);
+  });
+
+  it.each([
+    ["has-no-function", "export {};", "a function named setup"],
+    ["throws-in-setup", "export function setup() { throw new Error('no place'); }", "no place"],
+  ])("stops before the agent when it %s", async (name, code, message) => {
+    let started = false;
+    const agent = async () => {
+      started = true;
+      return NORMAL;
+    };
+    await expect(run(agent, { task: taskWithSetup(name, code) })).rejects.toThrow(message);
+    expect(started).toBe(false);
+    expect(saved()).toEqual([]);
+  });
+});
+
 describe("the copy", () => {
   const tool = (job: Job, program: string, ...args: string[]) =>
     spawnSync(program, args, { cwd: job.copy, env: job.env, encoding: "utf8" });

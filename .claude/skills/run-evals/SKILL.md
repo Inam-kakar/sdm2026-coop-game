@@ -51,6 +51,8 @@ Make `evals/<name>/` with two files.
 - `task.md` is the text for the agent. Write it like a human would, and don't mention the check. Say that there is no GitHub in this folder.
 - `check.mjs` exports `check(copy)`. It gets the path of the copy and returns a list of problems. An empty list means passed. It may be async.
 
+A task can also have a `setup.mjs` that exports `setup(copy)`. It plants something in the copy before the first commit, for example a mistake. The agent sees it as a normal part of the project.
+
 `test/evals/example-task/` is a small example. Rules for a good check:
 
 - It finds a problem before the work and none with a sample solution. Prove both before you use it.
