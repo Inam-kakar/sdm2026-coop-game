@@ -1,12 +1,26 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const GOOD = "feat: add room codes\n\nRefs #12";
 const hooks = fileURLToPath(new URL("../../.githooks", import.meta.url));
+
+// A commit with the hook starts git, a shell and Node. That takes 0.7 seconds on a quiet Windows
+// computer and many times more on a busy one, so the usual 5 seconds are too few.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+const CONFIG = `
+[user]
+  name = Test
+  email = test@example.com
+[commit]
+  gpgsign = false
+[core]
+  hooksPath = ${JSON.stringify(hooks)}
+`;
 
 // Real commits in a real, empty repository, because only git decides if a hook counts.
 describe("the commit-msg hook", () => {
@@ -20,18 +34,25 @@ describe("the commit-msg hook", () => {
     return spawnSync("git", args, { cwd: folder, env, encoding: "utf8" });
   }
   const commit = (message: string) => git("commit", "--allow-empty", "-m", message);
+  /** Saves a commit that a test only needs as a start. Without the hook it is three times faster. */
+  const prepare = (message: string) =>
+    git("-c", "core.hooksPath=no-hooks", "commit", "--allow-empty", "-m", message);
   const count = () => Number(git("rev-list", "--count", "HEAD").stdout);
 
   beforeAll(() => {
     folder = mkdtempSync(join(tmpdir(), "hook-"));
     git("init", "--initial-branch=main");
-    git("config", "user.name", "Test");
-    git("config", "user.email", "test@example.com");
-    git("config", "commit.gpgsign", "false");
-    git("config", "core.hooksPath", hooks);
-    expect(commit(GOOD).status).toBe(0);
+    // One file instead of four more starts of git.
+    appendFileSync(join(folder, ".git/config"), CONFIG);
+    expect(prepare(GOOD).status).toBe(0);
   });
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it("lets a good message through", () => {
+    const before = count();
+    expect(commit(GOOD).status).toBe(0);
+    expect(count()).toBe(before + 1);
+  });
 
   it.each([
     ["no type", "Add room codes\n\nRefs #12", "the first line must look like"],
@@ -56,9 +77,9 @@ describe("the commit-msg hook", () => {
   it("lets a merge commit through", () => {
     // Two commits with the same text in the same second are one commit. Then nothing is merged.
     git("switch", "-c", "other");
-    expect(commit("feat: work on the branch\n\nRefs #12").status).toBe(0);
+    expect(prepare("feat: work on the branch\n\nRefs #12").status).toBe(0);
     git("switch", "main");
-    expect(commit("feat: work on main\n\nRefs #12").status).toBe(0);
+    expect(prepare("feat: work on main\n\nRefs #12").status).toBe(0);
     expect(git("merge", "--no-ff", "other").status).toBe(0);
     expect(git("log", "-1", "--format=%s").stdout).toContain("Merge branch");
   });

@@ -30,8 +30,19 @@ const NORMAL: Report = {
   lastMessage: null,
 };
 
-// Every run starts about ten git programs, and that is slow on Windows.
-vi.setConfig({ testTimeout: 30_000 });
+// Every run starts about ten git programs. That is slow on Windows, and many times slower on a
+// busy computer, also in beforeAll.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+const GIT_CONFIG = `
+[user]
+  name = Test
+  email = test@example.com
+[commit]
+  gpgsign = false
+[remote "origin"]
+  url = https://example.com/real.git
+`;
 
 let folder: string;
 let repository: string;
@@ -87,10 +98,8 @@ beforeAll(() => {
   write(join(repository, "evals/secret/check.mjs"), "// the answer");
   write(join(repository, "test/evals/secret.test.ts"), "// the answer");
   git(repository, "init", "--initial-branch=main");
-  git(repository, "config", "user.name", "Test");
-  git(repository, "config", "user.email", "test@example.com");
-  git(repository, "config", "commit.gpgsign", "false");
-  git(repository, "remote", "add", "origin", "https://example.com/real.git");
+  // One file instead of four more starts of git.
+  appendFileSync(join(repository, ".git/config"), GIT_CONFIG);
   git(repository, "add", "--all");
   git(repository, "commit", "-m", "the old history");
 });
@@ -239,7 +248,7 @@ describe("the copy", () => {
     });
     rmSync(join(repository, "uncommitted.txt"));
     warnings = log.join("\n");
-  }, 30_000);
+  });
 
   it("is outside the repository and holds the last commit without the evals", () => {
     expect(seen.copy.startsWith(repository)).toBe(false);
