@@ -22,7 +22,7 @@ jobs:
           for path in "rulesets" "rulesets/30639633" "actions/policies" "actions/policies/42224" "actions/workflows/issue-accepted.yml/runs?event=pull_request_target&per_page=1"; do
             echo "== $path"
             gh api "repos/$REPO/$path" > answer.json && echo "exit 0" || echo "exit $?"
-            jq -c 'if .workflow_runs then .workflow_runs[0] | {event, status, conclusion} elif type == "array" then map(keys) else {message, status, keys: keys} end' answer.json
+            jq -c 'if type == "array" then map(keys) elif .workflow_runs then .workflow_runs[0] | {event, status, conclusion} else {message, status, keys: keys} end' answer.json
           done
   with-actions:
     runs-on: ubuntu-24.04
@@ -38,5 +38,5 @@ jobs:
           for path in "rulesets" "rulesets/30639633" "actions/policies" "actions/policies/42224" "actions/workflows/issue-accepted.yml/runs?event=pull_request_target&per_page=1"; do
             echo "== $path"
             gh api "repos/$REPO/$path" > answer.json && echo "exit 0" || echo "exit $?"
-            jq -c 'if .workflow_runs then .workflow_runs[0] | {event, status, conclusion} elif type == "array" then map(keys) else {message, status, keys: keys} end' answer.json
+            jq -c 'if type == "array" then map(keys) elif .workflow_runs then .workflow_runs[0] | {event, status, conclusion} else {message, status, keys: keys} end' answer.json
           done
