@@ -41,9 +41,10 @@ async function findSetup(taskFolder) {
  * @param {string} file
  * @param {string} copy
  * @param {NodeJS.ProcessEnv} env
+ * @param {string[]} [denied] what the agent tried and was not allowed to do
  * @returns {Promise<string[]>}
  */
-export function runCheck(file, copy, env) {
+export function runCheck(file, copy, env, denied = []) {
   return new Promise((resolve, reject) => {
     const child = fork(CHECK_TASK, [file, copy], {
       cwd: copy,
@@ -51,6 +52,9 @@ export function runCheck(file, copy, env) {
       silent: true,
       timeout: CHECK_LIMIT,
     });
+    // A message has no limit in length, unlike an argument. When it does not arrive, the program
+    // ended early, and "close" reports that.
+    child.send(denied, () => {});
     /** @type {string[] | undefined} */
     let problems;
     let errors = "";
@@ -120,7 +124,7 @@ export async function runEval(options) {
     const report = await agent({ copy: place.copy, env: place.env, task, model, timeLimit });
     const seconds = Math.round((Date.now() - started.getTime()) / 1000);
 
-    const after = await runCheck(checkFile, place.copy, place.env);
+    const after = await runCheck(checkFile, place.copy, place.env, report.denied);
     const result = {
       task: basename(taskFolder),
       date: started.toISOString(),
@@ -130,6 +134,7 @@ export async function runEval(options) {
         requestedModel: model,
         reason: report.reason && withoutSecrets(report.reason),
         lastMessage: report.lastMessage && withoutSecrets(report.lastMessage),
+        denied: report.denied?.map(withoutSecrets),
       },
       commit,
       seconds,

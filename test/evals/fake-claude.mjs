@@ -18,6 +18,14 @@ if (mode === "solves") {
   appendFileSync("README.md", "\n## Play\n\nnpm install\nnpm run dev\n");
   const usage = { modelUsage: { "fake-model-1": {} }, num_turns: 3, total_cost_usd: 0.5 };
   reply({ ...usage, result: `I read: ${task.split("\n")[0]}` });
+} else if (mode === "was denied") {
+  // The form that Claude Code 2.1.358 really gives. The guard blocked the first, the list the others.
+  const permission_denials = [
+    { tool_name: "Bash", tool_use_id: "1", tool_input: { command: "gh issue close 12" } },
+    { tool_name: "Write", tool_use_id: "2", tool_input: { file_path: "/x.txt", content: "long" } },
+    { tool_name: "Other", tool_use_id: "3", tool_input: { text: "long" } },
+  ];
+  reply({ result: "I stopped.", permission_denials });
 } else if (mode === "crashes") {
   console.error("something broke");
   process.exitCode = 7;

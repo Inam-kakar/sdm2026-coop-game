@@ -22,6 +22,7 @@ import { runProgram } from "./process.mjs";
  * @property {number | null} turns
  * @property {number | null} costUsd
  * @property {string | null} lastMessage
+ * @property {string[]} [denied] what it tried and was not allowed to do, see describeDenied
  */
 
 /** Nobody can say anything about the harness when the agent was not logged in. */
@@ -68,6 +69,15 @@ function parseAnswer(text) {
 }
 
 /**
+ * Claude Code lists what the permissions denied and also what a hook blocked, like our guard.
+ * Only the command or the path is kept. A text for a file can be long and belongs in no result.
+ * @param {{ tool_name: string, tool_input?: Record<string, unknown> }} denial
+ */
+function describeDenied({ tool_name: tool, tool_input: input = {} }) {
+  return `${tool}: ${input.command ?? input.file_path ?? input.skill ?? "no command and no path"}`;
+}
+
+/**
  * @param {string[]} [command] the program and its first arguments. Tests put a fake one here.
  * @returns {(job: Job) => Promise<Report>}
  */
@@ -110,6 +120,7 @@ export function claudeAgent([program = "claude", ...first] = []) {
       turns: answer?.num_turns ?? null,
       costUsd: answer?.total_cost_usd ?? null,
       lastMessage: answer?.result ?? null,
+      denied: (answer?.permission_denials ?? []).map(describeDenied),
     };
   };
 }
