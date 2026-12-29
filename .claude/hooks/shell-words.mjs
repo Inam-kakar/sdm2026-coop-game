@@ -8,6 +8,8 @@ const HERE_STRING = /@(["'])[ \t]*\r?\n[\s\S]*?\r?\n\1@/g;
 const BRACES = /\$\{([^{}\n]*)\}|\{(owner|repo|branch)\}/g;
 // The parts of a text that the shell runs: $(...) and `...`
 const RUNS_INSIDE = /(?<!\\)(?:\$\(([\s\S]*)\)|`([^`]*)`)/g;
+// Bash makes several words out of .e{nv,x}.
+const CHOICES = /\{[^\s{}]*,/;
 const SHELL = /^(sh|bash|zsh|dash|pwsh|powershell|cmd|eval|iex|invoke-expression)$/;
 
 /**
@@ -55,6 +57,11 @@ export function splitCommands(text, powershell, isText = false) {
   // A quote that never closes would hide everything behind it.
   if (open) found.push(...splitCommands(open, powershell, isText));
 
+  // Braces end a command, so .e{nv,x} is torn apart. This reading keeps it in one piece.
+  if (!powershell && CHOICES.test(visible)) {
+    for (const words of scan(visible, false, true).commands) found.push({ words, isText });
+  }
+
   for (const words of commands) {
     found.push({ words, isText });
     const runsText = words.some((word) => SHELL.test(program(word)));
@@ -89,8 +96,9 @@ function splitText(text, powershell, isText) {
 /**
  * @param {string} text
  * @param {boolean} powershell
+ * @param {boolean} [keepBraces] true when a brace is a sign like any other
  */
-function scan(text, powershell) {
+function scan(text, powershell, keepBraces = false) {
   const escapeSign = powershell ? "`" : "\\";
   /** @type {string[][]} */
   const commands = [];
@@ -131,6 +139,8 @@ function scan(text, powershell) {
     } else if (char === "#" && word === "") {
       const end = text.indexOf("\n", index);
       index = end === -1 ? text.length : end - 1;
+    } else if (keepBraces && /[{}]/.test(char)) {
+      word += char;
     } else if (/[;|\n(){}`]/.test(char) || (char === "&" && text[index - 1] !== ">")) {
       endCommand();
     } else if (/\s/.test(char)) {

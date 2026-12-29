@@ -1,4 +1,4 @@
-// Claude Code runs this before every shell command and every MCP tool.
+// Claude Code runs this before every tool that .claude/settings.json names.
 // Exit code 0 lets the action through, exit code 2 blocks it and shows the reason to the agent.
 // Everything that goes wrong in here also ends with 2, because a broken guard has to block.
 import { readFileSync } from "node:fs";
