@@ -483,10 +483,21 @@ describe("the hook as Claude Code runs it", () => {
     expect(run(JSON.stringify({ tool_name: "Write", tool_input })).status).toBe(status);
   });
 
+  it.each([
+    ["an .env file", "Read", { file_path: "C:\\work\\.env" }, 2],
+    ["no path", "Read", {}, 2],
+    ["a normal file", "Read", { file_path: "C:\\work\\a.ts" }, 0],
+    ["a glob for .env", "Grep", { pattern: "x", glob: ".en*" }, 2],
+    ["the whole project", "Grep", { pattern: "x" }, 0],
+  ])("answers a reading tool with %s", (_name, tool_name, tool_input, status) => {
+    expect(run(JSON.stringify({ tool_name, tool_input })).status).toBe(status);
+  });
+
   it("is asked before every tool that can do harm", () => {
     const file = new URL("../../.claude/settings.json", import.meta.url);
     const { matcher } = JSON.parse(readFileSync(file, "utf8")).hooks.PreToolUse[0];
-    for (const tool of ["Bash", "PowerShell", "Monitor", "Edit", "Write", "NotebookEdit"]) {
+    const shells = ["Bash", "PowerShell", "Monitor"];
+    for (const tool of [...shells, "Read", "Grep", "Edit", "Write", "NotebookEdit"]) {
       expect(tool).toMatch(new RegExp(matcher));
     }
     expect("mcp__github__push_files").toMatch(new RegExp(matcher));

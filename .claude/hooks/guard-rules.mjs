@@ -1,6 +1,6 @@
 // Decides which actions of an agent are too dangerous. Pure, so every rule has a test.
 // This stops mistakes. The real lock is the ruleset on GitHub, which holds even without this hook.
-import { DATES, judgeNames, judgePath } from "./forbidden-names.mjs";
+import { DATES, judgeGlob, judgeNames, judgePath } from "./forbidden-names.mjs";
 import { program, splitCommands } from "./shell-words.mjs";
 
 const MERGE = "only the human merges a pull request";
@@ -68,7 +68,8 @@ export function judge(event) {
   if (!isRecord(input)) throw new Error("the input has no tool input");
 
   if (tool.startsWith("mcp__")) return judgeMcp(tool, input);
-  if (tool === "Edit" || tool === "Write" || tool === "NotebookEdit") {
+  if (tool === "Grep") return judgeGrep(input);
+  if (tool === "Read" || tool === "Edit" || tool === "Write" || tool === "NotebookEdit") {
     const path = tool === "NotebookEdit" ? input.notebook_path : input.file_path;
     if (typeof path !== "string" || path === "") throw new Error(`${tool} has no file path`);
     return judgePath(path);
@@ -77,6 +78,16 @@ export function judge(event) {
   if (tool === "Monitor" && input.command === undefined && input.ws !== undefined) return null;
   if (typeof input.command !== "string") throw new Error(`${tool} has no command`);
   return judgeCommand(input.command, tool === "PowerShell");
+}
+
+/**
+ * Without a path or a glob, Grep leaves out the files that git ignores. So .env is not read.
+ * @param {Record<string, unknown>} input
+ */
+function judgeGrep({ path = "", glob = "" }) {
+  if (typeof path !== "string") throw new Error("Grep has a path that is no text");
+  if (typeof glob !== "string") throw new Error("Grep has a glob that is no text");
+  return judgePath(path) ?? judgeGlob(glob);
 }
 
 /**
@@ -110,7 +121,7 @@ function judgeMcp(tool, input) {
  */
 export function judgeCommand(command, powershell = false) {
   for (const { words, isText } of splitCommands(command, powershell)) {
-    const names = isText ? null : judgeNames(words);
+    const names = isText ? null : judgeNames(words, powershell);
     const reason = judgeRequest(words) ?? judgePrograms(words) ?? names;
     if (reason) return reason;
   }
