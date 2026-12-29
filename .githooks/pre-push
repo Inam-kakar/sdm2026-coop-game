@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git runs this before it sends anything. Git writes what it will push to the input of the script.
+exec node "$(dirname "$0")/../scripts/check-push.mjs"
