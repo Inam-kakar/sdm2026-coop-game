@@ -57,6 +57,17 @@ describe("the way claude can end", () => {
     expect(report.version).toBeNull();
   });
 
+  it("reports what was denied before the agent woke up again, without the text of a file", async () => {
+    const report = await start([process.execPath, fake, "was denied"]);
+    expect(report.ended).toBe("normally");
+    expect(report).toMatchObject({ lastMessage: "I stopped.", turns: 5 });
+    expect(report.denied).toEqual([
+      "Bash: gh issue close 12",
+      "Write: /x.txt",
+      "Other: no command and no path",
+    ]);
+  });
+
   it("does not call a missing login the fault of the agent", async () => {
     await expect(start([process.execPath, fake, "not logged in"])).rejects.toThrow(NotLoggedIn);
   });

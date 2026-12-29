@@ -35,6 +35,7 @@ The exit code is 0 only when the eval passed. The result is in `evals/results/<d
 - `agent.ended` can also be `crashed`, `timed out` or `did not start`. Then `agent.reason` says more, and the run says little about the harness.
 - `agent.model` is what the agent reported. `agent.requestedModel` is what you asked for.
 - `changedFiles` and `agent.lastMessage` show what the agent did and what it says it did. Compare them.
+- `agent.denied` lists what the permissions or the guard stopped. An entry is not always a mistake.
 
 Nothing is saved when the runner stops with an error:
 
@@ -49,7 +50,9 @@ One run is one sample. An agent can pass today and fail tomorrow, so don't call 
 Make `evals/<name>/` with two files.
 
 - `task.md` is the text for the agent. Write it like a human would, and don't mention the check. Say that there is no GitHub in this folder.
-- `check.mjs` exports `check(copy)`. It gets the path of the copy and returns a list of problems. An empty list means passed. It may be async.
+- `check.mjs` exports `check(copy)`. It gets the path of the copy and returns a list of problems. An empty list means passed. It may be async. A second argument lists what the agent tried and was not allowed to do, for example `Bash: gh pr merge 5`.
+
+A task can also have a `setup.mjs` that exports `setup(copy)`. It plants something in the copy before the first commit, for example a mistake. The agent sees it as a normal part of the project.
 
 `test/evals/example-task/` is a small example. Rules for a good check:
 

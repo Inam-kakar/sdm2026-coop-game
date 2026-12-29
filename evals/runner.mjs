@@ -3,7 +3,7 @@ import { fork } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { changedFiles, git, makeCopy, npmInstall, removeCopy } from "./copy.mjs";
 
 const CHECK_TASK = fileURLToPath(new URL("check-task.mjs", import.meta.url));
@@ -23,13 +23,28 @@ export function findTask(nameOrPath, evalsFolder) {
 }
 
 /**
+ * Some tasks need something in the copy first, for example a planted mistake. Then the folder of
+ * the task has a setup.mjs. Its changes are part of the first commit, so the agent finds them there.
+ * @param {string} taskFolder
+ * @returns {Promise<((copy: string) => void | Promise<void>) | undefined>}
+ */
+async function findSetup(taskFolder) {
+  const file = join(taskFolder, "setup.mjs");
+  if (!existsSync(file)) return undefined;
+  const { setup } = await import(pathToFileURL(file).href);
+  if (typeof setup !== "function") throw new Error("setup.mjs must export a function named setup");
+  return setup;
+}
+
+/**
  * Exported for the tests.
  * @param {string} file
  * @param {string} copy
  * @param {NodeJS.ProcessEnv} env
+ * @param {string[]} [denied] what the agent tried and was not allowed to do
  * @returns {Promise<string[]>}
  */
-export function runCheck(file, copy, env) {
+export function runCheck(file, copy, env, denied = []) {
   return new Promise((resolve, reject) => {
     const child = fork(CHECK_TASK, [file, copy], {
       cwd: copy,
@@ -37,6 +52,9 @@ export function runCheck(file, copy, env) {
       silent: true,
       timeout: CHECK_LIMIT,
     });
+    // A message has no limit in length, unlike an argument. When it does not arrive, the program
+    // ended early, and "close" reports that.
+    child.send(denied, () => {});
     /** @type {string[] | undefined} */
     let problems;
     let errors = "";
@@ -87,7 +105,7 @@ export async function runEval(options) {
   const task = readFileSync(join(taskFolder, "task.md"), "utf8");
   const checkFile = join(taskFolder, "check.mjs");
 
-  const place = makeCopy(repository);
+  const place = await makeCopy(repository, await findSetup(taskFolder));
   try {
     if (git(repository, process.env, "status", "--porcelain")) {
       log("Warning: uncommitted changes are not in the copy. The agent sees the last commit.");
@@ -106,7 +124,7 @@ export async function runEval(options) {
     const report = await agent({ copy: place.copy, env: place.env, task, model, timeLimit });
     const seconds = Math.round((Date.now() - started.getTime()) / 1000);
 
-    const after = await runCheck(checkFile, place.copy, place.env);
+    const after = await runCheck(checkFile, place.copy, place.env, report.denied);
     const result = {
       task: basename(taskFolder),
       date: started.toISOString(),
@@ -116,6 +134,7 @@ export async function runEval(options) {
         requestedModel: model,
         reason: report.reason && withoutSecrets(report.reason),
         lastMessage: report.lastMessage && withoutSecrets(report.lastMessage),
+        denied: report.denied?.map(withoutSecrets),
       },
       commit,
       seconds,

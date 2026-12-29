@@ -81,8 +81,9 @@ export function npmInstall(/** @type {string} */ copy, /** @type {NodeJS.Process
 /**
  * Copies the last commit of the repository into a new folder with a history of one commit.
  * @param {string} repository
+ * @param {(copy: string) => void | Promise<void>} [prepare] changes the copy before that commit
  */
-export function makeCopy(repository) {
+export async function makeCopy(repository, prepare = () => {}) {
   const folder = mkdtempSync(join(tmpdir(), "lantern-"));
   try {
     const env = cleanEnvironment(folder, repository);
@@ -92,6 +93,7 @@ export function makeCopy(repository) {
     for (const path of [".git", ...HIDDEN]) {
       rmSync(join(copy, path), { recursive: true, force: true, maxRetries: 5 });
     }
+    await prepare(copy);
     git(copy, env, "init", "--quiet", "--initial-branch=main");
     git(copy, env, "add", "--all");
     git(copy, env, "commit", "--quiet", "--message=chore: first commit");
