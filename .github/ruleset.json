@@ -2,6 +2,7 @@
   "name": "Protect main",
   "target": "branch",
   "enforcement": "active",
+  "updated_at": "2026-12-27T16:36:22.644Z",
   "bypass_actors": [],
   "conditions": {
     "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] }

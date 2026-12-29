@@ -19,7 +19,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `scripts/board-rules.mjs`                                     | What an agent may do on the board                                                          |
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
 | `.claude/hooks/`                                              | The guard that blocks dangerous commands of an agent. `.claude/settings.json` turns it on  |
-| `.github/workflows/`                                          | The jobs `check`, `security`, `commits` and `issue-accepted`                               |
+| `.github/workflows/`                                          | The jobs `check`, `security`, `commits`, `issue-accepted` and `protection`                 |
 | `HARNESS.md`                                                  | What each part of the harness prevents, and which real mistakes it caught                  |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
 | `.claude/skills/`                                             | Steps for work that comes back. Each folder is one skill                                   |
@@ -41,7 +41,7 @@ Update this table in the same pull request that adds a folder.
 | `npm run eval -- <task>`                  | Lets a real agent do a task and saves the result       |
 | `npm run build`, then `npm start`         | Builds the game and serves the result                  |
 | `npm run board -- 12 "In progress"`       | Moves issue 12 on the board, at most to QA             |
-| `npm run check:ruleset`                   | Compares the rules of main with `.github/ruleset.json` |
+| `npm run check:ruleset`                   | Compares main and the Actions policy with saved copies |
 | `npm audit --audit-level=high`            | The dependency part of the security job                |
 
 ## Workflow
