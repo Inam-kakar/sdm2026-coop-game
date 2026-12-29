@@ -1,0 +1,37 @@
+name: protection
+
+# Notices when somebody changes the ruleset of main or the Actions policy of the merge gate.
+# It only reads. What GitHub hides from it shows up as a warning and never as "fine".
+on:
+  schedule:
+    - cron: "23 4 * * *" # every day, not at a full hour, because GitHub is busy then
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/ruleset.json
+      - .github/actions-policy.json
+      - .github/workflows/protection.yml
+      - scripts/check-ruleset.mjs
+      - scripts/ruleset-rules.mjs
+      - scripts/recheck-rules.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  protection:
+    name: protection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: node scripts/check-ruleset.mjs --in-a-job
+        env:
+          GH_TOKEN: ${{ github.token }}
