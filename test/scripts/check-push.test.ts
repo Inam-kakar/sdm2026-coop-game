@@ -37,6 +37,9 @@ describe("the pre-push hook", { timeout: LIMIT }, () => {
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
     );
+    // Every branch is a file then, see "arrived". Git before 2.45 always does that and does not know
+    // the option --ref-format, but it ignores a variable that it does not know.
+    env.GIT_DEFAULT_REF_FORMAT = "files";
     return spawnSync("git", args, { cwd: work, env, encoding: "utf8" });
   }
   function must(...args: string[]) {
@@ -58,7 +61,7 @@ describe("the pre-push hook", { timeout: LIMIT }, () => {
     work = join(folder, "work");
     mkdirSync(work);
     must("init", "--initial-branch=main");
-    must("init", "--bare", "--ref-format=files", "../remote");
+    must("init", "--bare", "../remote");
     appendFileSync(join(work, ".git/config"), GIT_CONFIG);
     branch("broken", {});
     branch("failing", { check: FAILING });
