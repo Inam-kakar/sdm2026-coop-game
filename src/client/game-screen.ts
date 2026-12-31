@@ -8,7 +8,6 @@ import type { Message } from "./message.ts";
 import { canvasSize, viewOn } from "./view.ts";
 
 export const JOINING = "Joining the game.";
-const WAITING = "Waiting for a second player. The round starts when somebody joins.";
 
 /** Shows the room on a canvas, picture after picture. A sentence replaces it while there is no round. */
 export function startGameScreen(parent: HTMLElement, room: GameConnection, message: Message) {
@@ -17,6 +16,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   if (!context) throw new Error("This browser can't draw on a canvas");
   parent.prepend(canvas);
 
+  const waiting = `Waiting for a second player. Send a friend the code ${room.roomId} or the address of this page.`;
   let ground = "";
   const islandFor = keepIsland(createIslandPicture);
   let glides = new Map<string, Glide>();
@@ -68,7 +68,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     }
     const players = movePlayers(seconds);
     const own = players.find((player) => player.own);
-    if (!state.playing || !own) return showSentence(WAITING);
+    if (!state.playing || !own) return showSentence(waiting);
     canvas.hidden = false;
     message.hide();
     const { devicePixelRatio } = window;

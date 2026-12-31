@@ -7,6 +7,7 @@ export interface Message {
 export function createMessage(parent: HTMLElement): Message {
   const box = document.createElement("div");
   box.className = "message";
+  box.hidden = true;
   const title = document.createElement("h1");
   title.textContent = "Lantern";
   const sentence = document.createElement("p");
