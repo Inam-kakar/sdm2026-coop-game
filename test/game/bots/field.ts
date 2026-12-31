@@ -17,6 +17,7 @@ export const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.
 /** A place on the middle line of the map, some tiles to the right of the carrier. */
 export const right = (tiles: number): Vector => ({ x: MIDDLE + tiles, y: MIDDLE });
 export const shard = (id: string, position: Vector): Thing => ({ id, kind: "shard", position });
+export const can = (id: string, position: Vector): Thing => ({ id, kind: "oil", position });
 
 /** Free ground everywhere. The lantern is in the middle, and the lighthouse is 4 tiles above it. */
 export function gameOf(gatherers: Record<string, Partial<Player>>, things: Thing[]): Game {

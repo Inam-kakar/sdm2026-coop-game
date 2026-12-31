@@ -1,6 +1,7 @@
 import type { Input } from "../input.ts";
 import type { Game } from "../state.ts";
 import { gather } from "./gather.ts";
+import { bringOil, oilRun } from "./oil.ts";
 import { type Walk, walkTo } from "./path.ts";
 
 /** What a bot remembers from one step to the next. Null at the start of a round. */
@@ -18,7 +19,8 @@ export function think(game: Game, id: string, memory: Memory): { input: Input; m
     return { input: REST, memory: null };
   }
 
-  const plan = gather(game, player);
+  const run = oilRun(game);
+  const plan = bringOil(game, player, run) ?? gather(game, player, run?.player.id);
   // A press counts only after the key was up, so the bot lets go of it for a step.
   const act = plan.press && !player.acting;
   if (!plan.goal) return { input: { ...REST, act }, memory: null };
