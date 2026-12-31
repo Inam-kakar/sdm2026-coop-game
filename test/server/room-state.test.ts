@@ -2,13 +2,20 @@ import { Encoder } from "@colyseus/schema";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../../src/game/state.ts";
 import { step } from "../../src/game/step.ts";
-import { copyGame, copyIsland, copySeats, RoomState } from "../../src/server/room-state.ts";
+import {
+  copyGame,
+  copyIsland,
+  copyRound,
+  copySeats,
+  RoomState,
+} from "../../src/server/room-state.ts";
 import { Seats } from "../../src/server/seats.ts";
 
 const LOBBY = {
   phase: "lobby",
   host: "",
   seats: {},
+  ...{ won: false, reason: "", seconds: 0, freezes: 0, rescues: 0 },
   timeLeft: 0,
   oil: 0,
   shardsDelivered: 0,
@@ -40,6 +47,7 @@ describe("copyGame", () => {
     expect(state.toJSON()).toEqual({
       // The phase and the team are not here. The room and copySeats copy them.
       ...{ phase: "lobby", host: "", seats: {} },
+      ...{ won: false, reason: "", seconds: 0, freezes: 0, rescues: 0 },
       timeLeft: 11,
       oil: 12,
       shardsDelivered: 1,
@@ -78,6 +86,25 @@ describe("copyGame", () => {
     expect(state.toJSON()).toEqual(LOBBY);
     copyGame(createGame(1, ["a", "b"]), state);
     copyGame(null, state);
+    expect(state.toJSON()).toEqual(LOBBY);
+  });
+});
+
+describe("copyRound", () => {
+  it("copies how the round ended and its numbers", () => {
+    const stats = { seconds: 61, shardsDelivered: 1, shardsNeeded: 4, freezes: 3, rescues: 2 };
+    const game = createGame(1, ["a", "b"]);
+    const state = new RoomState();
+    copyRound({ phase: "playing", game, stats }, state);
+    expect(state).toMatchObject({ phase: "playing", won: false, reason: "" });
+
+    game.result = { won: true, reason: "shards" };
+    copyRound({ phase: "ended", game, stats }, state);
+    expect(state).toMatchObject({ phase: "ended", won: true, reason: "shards" });
+    expect(state).toMatchObject({ seconds: 61, freezes: 3, rescues: 2 });
+    expect(state.players.size).toBe(2);
+
+    copyRound({ phase: "lobby" }, state);
     expect(state.toJSON()).toEqual(LOBBY);
   });
 });
