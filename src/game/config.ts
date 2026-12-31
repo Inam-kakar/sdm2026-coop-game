@@ -4,7 +4,7 @@ export const CONFIG = {
   maxPlayers: 4,
   roundSeconds: 180,
   /** How many tiles everybody walks in a second. */
-  walkSpeed: 4,
+  walkSpeed: 3,
   /** The body is a circle. Below half a tile, so everybody fits through a gap of one tile. */
   bodyRadius: 0.3,
   /** How far a player reaches, from the middle of the body. Longer than the way around a corner of the lighthouse. */
@@ -22,9 +22,9 @@ export const CONFIG = {
   /** How long a full lantern burns. */
   oilSeconds: 60,
   /** How far the lantern shines. An empty one still glows, so the team can save the round. */
-  lightRadius: { empty: 1.5, full: 7 },
+  lightRadius: { empty: 1.5, full: 5 },
   /** Shards that have to reach the lighthouse, by number of players. */
-  shardsToWin: { 2: 4, 3: 7, 4: 10 },
+  shardsToWin: { 2: 6, 3: 9, 4: 12 },
   /** Shards on the island that the round does not need, so nobody has to find the last one. */
   extraShards: 3,
   /** A round needs two refills of the lantern. The other cans are for lost time. */
@@ -32,7 +32,7 @@ export const CONFIG = {
   /** How long it takes until a new can appears for one that was used. */
   newCanSeconds: 20,
   /** Shards and oil cans lie at least this far from the lighthouse. */
-  thingDistance: 8,
+  thingDistance: 12,
   /** How far from the lighthouse the players start. */
   startDistance: 2,
   /** Width and height of the map, with the water around the island. */

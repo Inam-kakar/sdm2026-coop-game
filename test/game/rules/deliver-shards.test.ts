@@ -87,9 +87,9 @@ it.each(["oil", "lantern", null] as const)("bringing %s there does nothing", (it
 });
 
 it.each([
-  [["a", "b"], 4],
-  [["a", "b", "c"], 7],
-  [["a", "b", "c", "d"], 10],
+  [["a", "b"], CONFIG.shardsToWin[2]],
+  [["a", "b", "c"], CONFIG.shardsToWin[3]],
+  [["a", "b", "c", "d"], CONFIG.shardsToWin[4]],
 ])("the team %j has all its shards after %i deliveries", (ids, shards) => {
   let game = gameWith(null, 1, ids);
   expect(game.shardsNeeded).toBe(shards);
