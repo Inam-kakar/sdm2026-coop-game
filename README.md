@@ -16,17 +16,17 @@ You are on a dark island. Together you bring shards of light to the lighthouse, 
 2. Send your friends the link of the room or its four letters. No friends there? Press **Add a bot**. One person and one bot are enough.
 3. The person who made the room presses **Start the round**.
 
-| Role                 | What you do                                                                                                                                          |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The lantern (one)    | You light the way. Stay with the others, because they freeze in the dark. Stand beside a frozen friend for two seconds to thaw them                  |
+| Role                  | What you do                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The lantern (one)     | You light the way. Stay with the others, because they freeze in the dark. Stand beside a frozen friend for two seconds to thaw them                |
 | Gatherer (all others) | You carry one thing at a time. Bring shards to the lighthouse, and oil to the one with the lantern. Without oil the light gets smaller and smaller |
 
 The game picks who starts with the lantern.
 
-| Key                            | What it does                                                                |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys | Walk                                 |
-| <kbd>E</kbd> or <kbd>Space</kbd> | Pick up what lies beside you, or drop it. With the lantern: hand it to a friend beside you with empty hands |
+| Key                                                                   | What it does                                                                                                |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys | Walk                                                                                                        |
+| <kbd>E</kbd> or <kbd>Space</kbd>                                      | Pick up what lies beside you, or drop it. With the lantern: hand it to a friend beside you with empty hands |
 
 Shards and oil are delivered by walking up to the lighthouse or to the lantern. You lose when the time is over, or when all gatherers are frozen together.
 
