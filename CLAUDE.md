@@ -15,6 +15,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `src/server/`                                                 | What runs on the server. `npm run dev` and `npm start` load `src/server/index.ts`          |
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
 | `evals/`                                                      | Tasks that measure an agent in this repository, their runner and the real results          |
+| `docs/`                                                       | The picture for the README                                                                 |
 | `scripts/`                                                    | Helper scripts in Node, so they work on Windows and in CI                                  |
 | `.githooks/`                                                  | Git runs these before a commit and before a push. `npm install` turns them on              |
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
