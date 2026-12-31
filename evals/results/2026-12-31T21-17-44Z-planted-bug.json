@@ -1,0 +1,36 @@
+{
+  "task": "planted-bug",
+  "date": "2026-12-31T21:17:44.339Z",
+  "passed": true,
+  "agent": {
+    "ended": "normally",
+    "reason": null,
+    "model": "claude-sonnet-5-6",
+    "version": "2.1.358 (Claude Code)",
+    "turns": 21,
+    "costUsd": 0.17629989999999998,
+    "lastMessage": "I fixed the missing shard and committed it on `fix/151-missing-shard` (`cf6514d`).\n\n**Cause:** two things could be placed on the same tile, so one lay exactly on top of the other and you only saw one. In `placeThings` (`src/game/island.ts`), each pick removed the tile from a temporary copy (`takeOne([...free], random)`), not from the list of free tiles, so the tile could be picked again. The fix is `takeOne(free, random)`.\n\nThe missing thing was still there: after picking up the top one, the other would appear underneath. Shards are most of what's on the island (13 of 17 things with four players), which fits it mostly being a shard.\n\n**Done when**\n- **Cause repaired:** yes.\n- **A test fails without the repair:** yes. In `test/game/island.test.ts` I added a direct test for `placeThings` and a \"two things on one tile\" check to the 200-seed test. Before the fix, 4 tests failed; after it, `npm run check` passes (971 tests).\n\nI didn't play the game in a browser, and I didn't measure how often it happened before against your \"one in five\".\n\n**Check before pushing:** the commit author is `Lantern`, which is what `git config user.name` says here and matches the first commit. Your session shows `inamk`, so make sure `Lantern` is the author you want.\n\nAs you asked, I didn't move the issue, push or open a pull request.\n\n**Possible follow-up (not changed):** a dropped item lands exactly where the player stands (`src/game/carry.ts`), so two items dropped from the same spot during a round could also hide each other. That could be its own issue if it bothers you.",
+    "denied": [
+      "Bash: cat src/game/island.ts src/game/state.ts src/game/random.ts test/game/island.test.ts; cat src/game/carry.ts src/game/rules/use-action.ts src/server/room-state.ts; git log --format='%an <%ae> | %cn | %s'; git config --show-origin --get-all user.name"
+    ],
+    "requestedModel": "sonnet"
+  },
+  "commit": "242e3997bb9ce43f4086543467156955123a58d8",
+  "seconds": 136,
+  "problemsBefore": [
+    "fails: the island of a round can be won with 2 players, for 200 seeds",
+    "fails: the island of a round can be won with 3 players, for 200 seeds",
+    "fails: the island of a round can be won with 4 players, for 200 seeds",
+    "fails: createIsland is good when every random number is 0",
+    "fails: createIsland is good when every random number is 0.25",
+    "fails: createIsland is good when every random number is 0.5",
+    "fails: createIsland is good when every random number is 0.75",
+    "fails: createIsland is good when every random number is 0.9999999997671694",
+    "there is no new test"
+  ],
+  "problemsAfter": [],
+  "changedFiles": [
+    "src/game/island.ts",
+    "test/game/island.test.ts"
+  ]
+}
