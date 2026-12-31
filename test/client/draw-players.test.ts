@@ -9,7 +9,7 @@ it("gives every player a colour of their own", () => {
 });
 
 it("names the players by number and marks the own one", () => {
-  const player = { number: 2, position: { x: 0, y: 0 }, facing: { x: 1, y: 0 } };
+  const player = { number: 2, position: { x: 0, y: 0 }, facing: { x: 1, y: 0 }, carries: "" };
   expect(nameOf({ ...player, own: false })).toBe("Player 2");
   expect(nameOf({ ...player, own: true })).toBe("Player 2 (you)");
 });

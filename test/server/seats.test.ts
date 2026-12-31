@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/game/config.ts";
 import { cleanName, LONGEST_NAME, Seats } from "../../src/server/seats.ts";
 
 describe("cleanName", () => {
@@ -41,9 +42,9 @@ describe("the seats", () => {
     seats.remove("b");
     seats.add("d", "D");
     expect(seats.list).toEqual([
-      { key: "a", name: "A" },
-      { key: "c", name: "C" },
-      { key: "d", name: "D" },
+      { key: "a", name: "A", bot: false },
+      { key: "c", name: "C", bot: false },
+      { key: "d", name: "D", bot: false },
     ]);
   });
 
@@ -62,9 +63,28 @@ describe("the seats", () => {
     const seats = seatsOf("a", "b");
     seats.leave("a");
     expect(seats.list.map(({ key }) => key)).toEqual(["a", "b"]);
+    seats.freeGone();
+    expect(seats.list.map(({ key }) => key)).toEqual(["b"]);
   });
 
-  it("have no host while nobody is here", () => {
-    expect(new Seats().host).toBe("");
+  it("have no host while nobody is here, because a bot can't be one", () => {
+    const seats = seatsOf("a");
+    seats.addBot();
+    seats.remove("a");
+    expect(seats.host).toBe("");
+  });
+
+  it("take bots until they are full, and give every bot its own key", () => {
+    const seats = seatsOf("a");
+    const keys = () => seats.list.map(({ key }) => key);
+    for (let count = 0; count < CONFIG.maxPlayers; count++) seats.addBot();
+    expect(keys()).toEqual(["a", "bot-1", "bot-2", "bot-3"]);
+    expect(seats.full).toBe(true);
+    seats.removeBot("bot-1");
+    expect(seats.full).toBe(false);
+    seats.addBot();
+    expect(keys()).toEqual(["a", "bot-2", "bot-3", "bot-1"]);
+    seats.removeBot("a");
+    expect(keys()).toContain("a");
   });
 });

@@ -1,8 +1,10 @@
 import "./style.css";
 import { joinProblem, joinRoom, roomCode, type Wish } from "./connect.ts";
-import { JOINING, startGameScreen } from "./game-screen.ts";
+import { startGameScreen } from "./game-screen.ts";
+import { showHints } from "./hint-box.ts";
 import { sendKeyboard } from "./keyboard.ts";
 import { createMessage } from "./message.ts";
+import { JOINING } from "./sentence.ts";
 import { createStartScreen, savedName } from "./start-screen.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -20,6 +22,7 @@ async function play(app: HTMLElement, wish: Wish) {
     history.replaceState(null, "", `?room=${room.roomId}`);
     startGameScreen(app, room, message);
     sendKeyboard(window, room);
+    showHints(app, room);
   } catch (error) {
     console.error(error);
     message.hide();

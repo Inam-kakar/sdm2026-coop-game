@@ -12,6 +12,8 @@ export interface ShownPlayer {
   number: number;
   position: Vector;
   facing: Vector;
+  /** "lantern", "shard" or "oil", or "" for empty hands. */
+  carries: string;
   /** Is it the player of this browser? */
   own: boolean;
 }

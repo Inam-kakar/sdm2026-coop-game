@@ -1,9 +1,11 @@
 import type { Inputs } from "./input.ts";
 import { burnOil } from "./rules/burn-oil.ts";
+import { chillPlayers } from "./rules/chill-players.ts";
 import { deliverShards } from "./rules/deliver-shards.ts";
 import { endRound } from "./rules/end-round.ts";
 import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
+import { refillLantern } from "./rules/refill-lantern.ts";
 import { thawPlayers } from "./rules/thaw-players.ts";
 import { turnPlayers } from "./rules/turn-players.ts";
 import { useAction } from "./rules/use-action.ts";
@@ -23,7 +25,9 @@ const RULES: readonly Rule[] = [
   burnOil,
   turnPlayers,
   movePlayers,
-  thawPlayers,
+  chillPlayers,
+  thawPlayers, // After the cold, so a thawed gatherer has all the warmth that this gives.
+  refillLantern,
   useAction, // After walking, so everybody reaches from where they stand now.
   deliverShards,
   endRound, // After everything that can win or lose the round.

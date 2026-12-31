@@ -1,6 +1,6 @@
 import { type SchemaType, schema, t } from "@colyseus/schema";
 import type { Thing } from "../game/island.ts";
-import { LOBBY } from "../game/round.ts";
+import { LOBBY, type Round } from "../game/round.ts";
 import type { Game, Player } from "../game/state.ts";
 import type { Seats } from "./seats.ts";
 
@@ -45,8 +45,15 @@ export const RoomState = schema({
   phase: t.string().default(LOBBY.phase),
   /** The key of the seat that starts the round. */
   host: t.string().default(""),
-  /** The team, also in the lobby. For a person the key is the session id. */
+  /** The team, also in the lobby. See Seat in src/server/seats.ts for the key. */
   seats: t.map(SeatState),
+  /** How the round ended: the reason is "shards", "time" or "frozen". It is "" before the end. */
+  won: t.boolean().default(false),
+  reason: t.string().default(""),
+  /** Numbers of the whole team for the end screen, 0 before the end. See Stats in src/game/round.ts. */
+  seconds: t.number().default(0),
+  freezes: t.number().default(0),
+  rescues: t.number().default(0),
   timeLeft: t.number().default(0),
   oil: t.number().default(0),
   shardsDelivered: t.number().default(0),
@@ -79,13 +86,25 @@ export function copySeats({ list, host }: Seats, state: RoomState) {
   for (const key of [...state.seats.keys()]) {
     if (!keys.has(key)) state.seats.delete(key);
   }
-  for (const [index, { key, name }] of list.entries()) {
+  for (const [index, { key, name, bot }] of list.entries()) {
     const copy = state.seats.get(key) ?? new SeatState();
     copy.number = index + 1;
     copy.name = name || `Player ${copy.number}`;
-    copy.bot = false;
+    copy.bot = bot;
     if (!state.seats.has(key)) state.seats.set(key, copy);
   }
+}
+
+/** Copies the phase and the game. The numbers for the end screen come only at the end. */
+export function copyRound(round: Round, state: RoomState) {
+  const end = round.phase === "ended" ? round : null;
+  state.phase = round.phase;
+  state.won = end?.game.result?.won ?? false;
+  state.reason = end?.game.result?.reason ?? "";
+  state.seconds = end?.stats.seconds ?? 0;
+  state.freezes = end?.stats.freezes ?? 0;
+  state.rescues = end?.stats.rescues ?? 0;
+  copyGame(round.phase === "lobby" ? null : round.game, state);
 }
 
 /** Copies everything that a step can change. In the lobby there is no game. */
