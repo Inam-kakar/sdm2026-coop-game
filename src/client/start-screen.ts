@@ -16,7 +16,7 @@ export function createStartScreen(
   onChoose: (wish: Wish) => void,
 ): StartScreen {
   const screen = document.createElement("div");
-  screen.className = "start";
+  screen.className = "screen";
   screen.hidden = true;
   // Two forms, so Enter always does what belongs to the field: create in the name, join in the code.
   screen.innerHTML = `

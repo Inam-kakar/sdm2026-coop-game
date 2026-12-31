@@ -89,7 +89,7 @@ canvas {
   font-size: 1.125rem;
 }
 
-.start {
+.screen {
   position: fixed;
   inset: 0;
   overflow: auto;
@@ -100,39 +100,39 @@ canvas {
   background: radial-gradient(circle at 50% 30%, #3a3222, transparent 60vmin);
 }
 
-.start:not([hidden]) {
+.screen:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 22rem);
 }
 
-.start h1,
-.start p {
+.screen h1,
+.screen p {
   margin: 0;
   text-align: center;
 }
 
-.start h1 {
+.screen h1 {
   color: #ffd97a;
   font-size: 3rem;
   text-shadow: 0 0 1.5rem #ffb84d;
 }
 
-.start .problem {
+.screen .problem {
   color: #ffb199;
   font-weight: 600;
 }
 
-.start .problem:empty {
+.screen .problem:empty {
   display: none;
 }
 
-.start form {
+.screen form {
   display: grid;
   gap: 0.5rem;
 }
 
-.start input,
-.start button {
+.screen input,
+.screen button {
   box-sizing: border-box;
   width: 100%;
   padding: 0.75rem;
@@ -143,12 +143,12 @@ canvas {
   font: inherit;
 }
 
-.start #code {
+.screen #code {
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.start button {
+.screen button {
   border-color: #ffd97a;
   background: #ffd97a;
   color: #0b1a2b;
@@ -156,11 +156,60 @@ canvas {
   cursor: pointer;
 }
 
-.start button:hover {
+.screen button:hover {
   background: #ffe7a8;
 }
 
-.start :focus-visible {
+.screen :focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 2px;
+}
+
+.screen .code {
+  color: #ffd97a;
+  font-size: 4rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  line-height: 1;
+  /* The space after the last letter would push the code to the left. */
+  text-indent: 0.2em;
+}
+
+.screen ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.screen li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 2px solid #5b7690;
+  border-radius: 0.5rem;
+}
+
+.screen li.empty {
+  border-style: dashed;
+  color: #a9b8c6;
+}
+
+.screen .remove {
+  width: auto;
+  padding: 0.25rem 0.75rem;
+}
+
+.screen button.quiet {
+  border-color: #5b7690;
+  background: #12263a;
+  color: inherit;
+}
+
+.screen button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
 }
