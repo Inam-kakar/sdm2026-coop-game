@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { linkedIssue, requireAccepted } from "../../scripts/accepted-rules.mjs";
+import { linkedIssue, requireAccepted, requireSeen } from "../../scripts/accepted-rules.mjs";
 
 describe("linkedIssue", () => {
   it.each(["Closes #12", "closes #12\n\nMore text", "Fixes #12", "Closes #12, closes #12"])(
@@ -55,5 +55,84 @@ describe("requireAccepted", () => {
     ["a branch without a number", { body: "Closes #12", branch: "room-codes" }],
   ])("refuses a pull request with %s", (_name, broken) => {
     expect(() => requireAccepted(broken, () => "Accepted")).toThrow();
+  });
+});
+
+describe("requireSeen", () => {
+  const HEAD = "b".repeat(40);
+  const OLD = "a".repeat(40);
+  const EARLY = "2026-12-29T01:20:00Z";
+  const OK = "2026-12-29T01:22:00Z";
+  const LATE = "2026-12-29T01:24:00Z";
+  const LATER = "2026-12-29T01:30:00Z";
+
+  /** The newest commit was pushed at this time. */
+  const pushedAt = (timestamp: string) => ({
+    head: HEAD,
+    pushes: [
+      { after: HEAD, timestamp },
+      { after: OLD, timestamp: EARLY },
+    ],
+    reviews: [] as ReturnType<typeof review>[],
+    human: "owner",
+  });
+  const review = (change: object = {}) => ({
+    state: "COMMENTED",
+    submittedAt: LATER as string | null,
+    author: { login: "owner" } as { login: string } | null,
+    commit: { oid: HEAD } as { oid: string } | null,
+    ...change,
+  });
+  const lateWith = (change: object) => ({ ...pushedAt(LATE), reviews: [review(change)] });
+
+  it("passes when the last commit came before the OK", () => {
+    expect(() => requireSeen(pushedAt(EARLY), OK)).not.toThrow();
+  });
+
+  it("refuses a commit after the OK, or in the same second, and says what to do", () => {
+    expect(() => requireSeen(pushedAt(LATE), OK)).toThrow("submit a new review on the newest");
+    expect(() => requireSeen(pushedAt(OK), OK)).toThrow("pushed after the issue was accepted");
+  });
+
+  it("passes again after a person reviewed the new commit, or accepted again", () => {
+    expect(() => requireSeen(lateWith({}), OK)).not.toThrow();
+    expect(() => requireSeen(lateWith({ state: "APPROVED" }), OK)).not.toThrow();
+    expect(() => requireSeen(pushedAt(LATE), LATER)).not.toThrow();
+  });
+
+  it.each([
+    ["of an older commit", { commit: { oid: OLD } }],
+    ["of no commit", { commit: null }],
+    ["of somebody else", { author: { login: "stranger" } }],
+    ["of nobody", { author: null }],
+    ["from before the push", { submittedAt: OK }],
+    ["that asks for changes", { state: "CHANGES_REQUESTED" }],
+    ["that was dismissed", { state: "DISMISSED" }],
+    ["that was not sent", { state: "PENDING", submittedAt: null }],
+  ])("a review %s does not count", (_name, change) => {
+    expect(() => requireSeen(lateWith(change), OK)).toThrow("submit a new review");
+  });
+
+  it("takes the last time when a commit was pushed twice", () => {
+    const twice = pushedAt(EARLY);
+    twice.pushes.unshift({ after: HEAD, timestamp: LATE }, { after: OLD, timestamp: LATE });
+    expect(() => requireSeen(twice, OK)).toThrow("pushed after");
+  });
+
+  it.each([null, undefined, "", "yesterday", "2026", 5, "2026-99-99T99:99:99Z"])(
+    "refuses when a time is %j",
+    (time) => {
+      const unread = time as string;
+      expect(() => requireSeen(pushedAt(EARLY), time)).toThrow("does not say when");
+      expect(() => requireSeen(pushedAt(unread), OK)).toThrow("does not say when");
+      expect(() => requireSeen(lateWith({ submittedAt: time }), OK)).toThrow("does not say when");
+    },
+  );
+
+  it("refuses when GitHub does not know the newest commit", () => {
+    const { pushes, ...rest } = pushedAt(EARLY);
+    expect(() => requireSeen({ ...rest, pushes: [] }, OK)).toThrow("does not say when");
+    const onlyOld = pushes.filter(({ after }) => after === OLD);
+    expect(() => requireSeen({ ...rest, pushes: onlyOld }, OK)).toThrow("does not say when");
   });
 });
