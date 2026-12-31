@@ -1,5 +1,6 @@
 import { Encoder } from "@colyseus/schema";
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/game/config.ts";
 import { createGame } from "../../src/game/state.ts";
 import { step } from "../../src/game/step.ts";
 import {
@@ -51,7 +52,7 @@ describe("copyGame", () => {
       timeLeft: 11,
       oil: 12,
       shardsDelivered: 1,
-      shardsNeeded: 4,
+      shardsNeeded: CONFIG.shardsToWin[2],
       // The map is not here. Only copyIsland copies it.
       ground: "",
       lighthouseX: 0,

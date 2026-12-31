@@ -17,9 +17,9 @@ describe("createGame", () => {
   });
 
   it.each([
-    [["a", "b"], 4],
-    [["a", "b", "c"], 7],
-    [["a", "b", "c", "d"], 10],
+    [["a", "b"], CONFIG.shardsToWin[2]],
+    [["a", "b", "c"], CONFIG.shardsToWin[3]],
+    [["a", "b", "c", "d"], CONFIG.shardsToWin[4]],
   ])("%j need %i shards", (ids, shards) => {
     expect(createGame(1, ids).shardsNeeded).toBe(shards);
   });
