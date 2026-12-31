@@ -177,7 +177,7 @@ function centerOf({ x, y }: Vector): Vector {
   return { x: x + 0.5, y: y + 0.5 };
 }
 
-function distance(a: Vector, b: Vector): number {
+export function distance(a: Vector, b: Vector): number {
   return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }
 

@@ -14,6 +14,7 @@ const WAITING = {
   lighthouseX: 0,
   lighthouseY: 0,
   players: {},
+  things: {},
 };
 
 describe("copyGame", () => {
@@ -26,6 +27,10 @@ describe("copyGame", () => {
     Object.assign(a, { warmth: 3, frozen: true });
     Object.assign(b, { position: { x: 31, y: 32 }, facing: { x: 0, y: -1 }, carries: null });
     Object.assign(b, { warmth: 5, frozen: false });
+    game.things = [
+      { id: "shard-1", kind: "shard", position: { x: 41, y: 42 } },
+      { id: "oil-1", kind: "oil", position: { x: 43, y: 44 } },
+    ];
 
     const state = new RoomState();
     copyGame(game, state);
@@ -48,6 +53,10 @@ describe("copyGame", () => {
           ...{ number: 2, x: 31, y: 32, facingX: 0, facingY: -1 },
           ...{ carries: "", warmth: 5, frozen: false },
         },
+      },
+      things: {
+        "shard-1": { kind: "shard", x: 41, y: 42 },
+        "oil-1": { kind: "oil", x: 43, y: 44 },
       },
     });
   });

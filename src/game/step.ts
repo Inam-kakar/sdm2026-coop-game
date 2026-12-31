@@ -1,8 +1,10 @@
 import type { Inputs } from "./input.ts";
+import { burnOil } from "./rules/burn-oil.ts";
 import { endRound } from "./rules/end-round.ts";
 import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
 import { turnPlayers } from "./rules/turn-players.ts";
+import { useAction } from "./rules/use-action.ts";
 import type { Game } from "./state.ts";
 
 /** The server needs only this file: the step and what goes into it. */
@@ -16,8 +18,10 @@ type Rule = (game: Game, inputs: Inputs, seconds: number) => void;
  * rules before it changed.
  */
 const RULES: readonly Rule[] = [
+  burnOil,
   turnPlayers,
   movePlayers,
+  useAction, // After walking, so everybody reaches from where they stand now.
   endRound, // After everything that can win or lose the round.
   passTime, // The last one, so all other rules see the time from before the step.
 ];

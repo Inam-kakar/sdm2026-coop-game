@@ -1,9 +1,12 @@
 import type { GameConnection } from "./connect.ts";
 
 export const JOINING = "Joining the game.";
-export const WAITING = "Waiting for a second player. The round starts when somebody joins.";
 export const LOST = "The connection is lost. Trying to get it back.";
 export const ENDED = "The connection to the game ended. Reload the page to join again.";
+
+export function waitingIn(code: string): string {
+  return `Waiting for a second player. Send a friend the code ${code} or the address of this page.`;
+}
 
 /**
  * Tells the sentence that stands in for the picture, or "" while the player is in a round.
@@ -17,7 +20,7 @@ export function watchSentence(room: GameConnection, show: (sentence: string) => 
   function update() {
     if (trouble) return show(trouble);
     const { playing, players } = room.state;
-    show(playing && players.has(room.sessionId) ? "" : WAITING);
+    show(playing && players.has(room.sessionId) ? "" : waitingIn(room.roomId));
   }
 
   room.onStateChange(() => {
