@@ -4,6 +4,7 @@ import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
 import { createHud } from "./hud.ts";
+import { keepIsland } from "./island-keeper.ts";
 import type { Message } from "./message.ts";
 import { watchSentence } from "./sentence.ts";
 import { canvasSize, viewOn } from "./view.ts";
@@ -16,8 +17,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   parent.prepend(canvas);
 
   let ground = "";
-  let island: HTMLCanvasElement | null = null;
-  let islandScale = 0;
+  const islandFor = keepIsland(createIslandPicture);
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
   const hud = createHud(parent);
@@ -57,7 +57,6 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     const { state } = room;
     if (state.ground !== ground) {
       ground = state.ground;
-      island = null;
       glides.clear();
     }
     const players = movePlayers(seconds);
@@ -66,10 +65,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     const { devicePixelRatio } = window;
     fitCanvas(devicePixelRatio);
     const view = viewOn(own.position, canvas);
-    if (!island || islandScale !== view.scale) {
-      islandScale = view.scale;
-      island = createIslandPicture(ground, islandScale);
-    }
+    const island = islandFor(ground, view.scale, time);
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
     draw(context, { island, lighthouse, players }, view, devicePixelRatio);
     const me = state.players.get(room.sessionId);
@@ -89,6 +85,10 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     } else {
       message.hide();
     }
+  });
+  // The server ignores this when it is not the host or not the time to start.
+  window.addEventListener("keydown", ({ key }) => {
+    if (key === "Enter") room.send("start");
   });
   requestAnimationFrame((time) => loop(context, time));
 }

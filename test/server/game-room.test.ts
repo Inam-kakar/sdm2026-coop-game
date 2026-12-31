@@ -9,13 +9,11 @@ import { freePort } from "./free-port.ts";
 
 const SEED = 7;
 
-/** The real room, but with a known seed, a counter for the rounds and a way to break it. */
+/** The real room, but with a known seed and a counter for the rounds. */
 class TestRoom extends GameRoom {
   rounds = 0;
-  failsNextRound = false;
 
   protected override nextSeed() {
-    if (this.failsNextRound) throw new Error("broken on purpose");
     this.rounds++;
     return SEED;
   }
@@ -47,6 +45,7 @@ describe("the game room", () => {
     const room = await open();
     const a = await colyseus.connectTo(room);
     const b = await colyseus.connectTo(room);
+    a.send("start");
     await eventually(() => {
       expect(a.state.players.size).toBe(2);
       expect(b.state.players.size).toBe(2);
@@ -66,7 +65,7 @@ describe("the game room", () => {
     await eventually(() => expect(a.state.toJSON()).toEqual(b.state.toJSON()));
 
     const round = createGame(SEED, [a.sessionId, b.sessionId]);
-    expect(a.state.playing).toBe(true);
+    expect(a.state.phase).toBe("playing");
     expect(a.state.shardsNeeded).toBe(round.shardsNeeded);
     for (const { id, position, carries } of round.players) {
       const player = a.state.players.get(id);
@@ -86,6 +85,7 @@ describe("the game room", () => {
     const room = await open({ seed: wish });
     const a = await colyseus.connectTo(room, { seed: wish });
     const b = await colyseus.connectTo(room, { seed: wish });
+    a.send("start", { seed: wish });
     await eventually(() => expect(a.state.players.size).toBe(2));
     const lucky = [a, b][carrier(SEED)];
     expect(a.state.players.get(lucky?.sessionId ?? "")?.carries).toBe("lantern");
@@ -113,30 +113,103 @@ describe("the game room", () => {
     expect(a.input().tickRate).toBe(30);
   });
 
-  it("starts a new round whenever somebody joins or leaves, and waits alone", async () => {
-    const room = await open();
-    const a = await colyseus.connectTo(room);
-    await eventually(() => expect(room.clients.length).toBe(1));
-    expect(a.state.toJSON()).toMatchObject({ playing: false, timeLeft: 0, players: {} });
-    expect(room.rounds).toBe(0);
+  describe("in the lobby", () => {
+    /** Friends with these names, who came in this order. */
+    async function openLobby(...names: unknown[]) {
+      const room = await open();
+      const team: Awaited<ReturnType<typeof colyseus.connectTo<TestRoom>>>[] = [];
+      for (const name of names) team.push(await colyseus.connectTo(room, { name }));
+      const [a, b] = team;
+      if (!a || !b) throw new Error("A lobby needs two");
+      for (const { state } of team) {
+        await eventually(() => expect(state.seats.size).toBe(names.length));
+      }
+      return { room, team, a, b };
+    }
 
-    const b = await colyseus.connectTo(room);
-    await eventually(() => expect(a.state.shardsNeeded).toBe(CONFIG.shardsToWin[2]));
+    /** Asks the room something and comes back when it has surely read the message. */
+    async function ask(room: TestRoom, client: { send(type: string): void }, wish: string) {
+      const read = new Promise((resolve) => room.onMessage("read", resolve));
+      client.send(wish);
+      client.send("read");
+      await read;
+    }
+
+    it("shows everybody the seats with clean names, and no round", async () => {
+      const { room, team, a, b } = await openLobby("  Ada\n", { evil: true });
+      for (const { state } of team) {
+        expect(state.toJSON()).toMatchObject({
+          ...{ phase: "lobby", host: a.sessionId, players: {}, ground: "", timeLeft: 0 },
+          seats: {
+            [a.sessionId]: { number: 1, name: "Ada", bot: false },
+            [b.sessionId]: { number: 2, name: "Player 2", bot: false },
+          },
+        });
+      }
+      expect(room.rounds).toBe(0);
+    });
+
+    it("starts the round with everybody when the host says so", async () => {
+      const { room, team, a } = await openLobby("Ada", "Bob", "Cleo");
+      a.send("start");
+      for (const { state } of team) {
+        await eventually(() => expect(state.phase).toBe("playing"));
+        expect([...state.players.keys()]).toEqual(team.map(({ sessionId }) => sessionId));
+        expect(state.shardsNeeded).toBe(CONFIG.shardsToWin[3]);
+      }
+      expect(room.rounds).toBe(1);
+    });
+
+    it("does not start for anybody else", async () => {
+      const { room, b } = await openLobby("Ada", "Bob");
+      await ask(room, b, "start");
+      expect(room.rounds).toBe(0);
+    });
+
+    it("does not start with one player", async () => {
+      const room = await open();
+      const a = await colyseus.connectTo(room);
+      await ask(room, a, "start");
+      expect(room.rounds).toBe(0);
+    });
+
+    it("does not start a round twice", async () => {
+      const { room, a } = await openLobby("Ada", "Bob");
+      await ask(room, a, "start");
+      await ask(room, a, "start");
+      expect(room.rounds).toBe(1);
+    });
+
+    it("gives the lobby to the next player when the host leaves", async () => {
+      const { room, a, b } = await openLobby("Ada", "Bob", "Cleo");
+      await a.leave();
+      await eventually(() => expect(b.state.host).toBe(b.sessionId));
+      await eventually(() => expect(b.state.seats.size).toBe(2));
+      await ask(room, b, "start");
+      expect(room.rounds).toBe(1);
+    });
+  });
+
+  it("goes on when a player leaves, and the seat and the player stay", async () => {
+    const { room, a, b } = await openWithTwo();
+    await a.leave();
+    await eventually(() => expect(b.state.host).toBe(b.sessionId));
+    const before = b.state.timeLeft;
+    await eventually(() => expect(b.state.timeLeft).toBeLessThan(before));
+    expect([...b.state.players.keys()]).toEqual([a.sessionId, b.sessionId]);
+    expect([...b.state.seats.keys()]).toEqual([a.sessionId, b.sessionId]);
     expect(room.rounds).toBe(1);
+  });
 
-    const c = await colyseus.connectTo(room);
-    await eventually(() => expect(a.state.shardsNeeded).toBe(CONFIG.shardsToWin[3]));
-    expect(room.rounds).toBe(2);
-
-    await c.leave();
-    await eventually(() => expect(a.state.shardsNeeded).toBe(CONFIG.shardsToWin[2]));
-    expect([...a.state.players.keys()]).toEqual([a.sessionId, b.sessionId]);
-    expect(room.rounds).toBe(3);
-
-    await b.leave();
-    await eventually(() => expect(a.state.playing).toBe(false));
-    expect(a.state.toJSON()).toMatchObject({ timeLeft: 0, players: {} });
-    expect(room.rounds).toBe(3);
+  it("lets nobody into a running round, and the round goes on", async () => {
+    const { room, a } = await openWithTwo();
+    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toThrow("locked");
+    // Somebody who was on the way when the round started gets past the lock.
+    await room.unlock();
+    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toThrow("already started");
+    const before = a.state.timeLeft;
+    await eventually(() => expect(a.state.timeLeft).toBeLessThan(before));
+    expect(a.state.seats.size).toBe(2);
   });
 
   it("refuses a fifth client", async () => {
@@ -147,15 +220,18 @@ describe("the game room", () => {
   });
 
   describe("when a room breaks", () => {
+    type Sender = { send(type: string): void };
     const failures = {
       "in a time step": async (room: TestRoom) => {
         room.setFixedTimestep(() => {
           throw new Error("broken on purpose");
         }, 30);
       },
-      "while somebody joins": async (room: TestRoom) => {
-        room.failsNextRound = true;
-        await expect(colyseus.connectTo(room)).rejects.toThrow();
+      "while a message is handled": async (room: TestRoom, host: Sender) => {
+        room.onMessage("break", () => {
+          throw new Error("broken on purpose");
+        });
+        host.send("break");
       },
     };
 
@@ -167,7 +243,7 @@ describe("the game room", () => {
       broken.a.onLeave((code) => codes.push(code));
       broken.b.onLeave((code) => codes.push(code));
 
-      await fail(broken.room);
+      await fail(broken.room, broken.a);
       await eventually(() => expect(codes).toEqual([CloseCode.WITH_ERROR, CloseCode.WITH_ERROR]));
       await eventually(() => expect(colyseus.getRoomById(broken.room.roomId)).toBeUndefined());
       const [text, error] = log.mock.calls.find(([text]) => /closes after/.test(text)) ?? [];
@@ -178,7 +254,7 @@ describe("the game room", () => {
       await eventually(() => expect(healthy.a.state.timeLeft).toBeLessThan(before));
       expect((await colyseus.http.get("/health")).data).toEqual({ status: "ok" });
       const next = await openWithTwo();
-      expect(next.a.state.playing).toBe(true);
+      expect(next.a.state.phase).toBe("playing");
     });
   });
 });

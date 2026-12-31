@@ -2,10 +2,13 @@ import { Encoder } from "@colyseus/schema";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../../src/game/state.ts";
 import { step } from "../../src/game/step.ts";
-import { copyGame, copyIsland, RoomState } from "../../src/server/room-state.ts";
+import { copyGame, copyIsland, copySeats, RoomState } from "../../src/server/room-state.ts";
+import { Seats } from "../../src/server/seats.ts";
 
-const WAITING = {
-  playing: false,
+const LOBBY = {
+  phase: "lobby",
+  host: "",
+  seats: {},
   timeLeft: 0,
   oil: 0,
   shardsDelivered: 0,
@@ -35,7 +38,8 @@ describe("copyGame", () => {
     const state = new RoomState();
     copyGame(game, state);
     expect(state.toJSON()).toEqual({
-      playing: true,
+      // The phase and the team are not here. The room and copySeats copy them.
+      ...{ phase: "lobby", host: "", seats: {} },
       timeLeft: 11,
       oil: 12,
       shardsDelivered: 1,
@@ -69,12 +73,44 @@ describe("copyGame", () => {
     expect([...state.players.values()].map(({ number }) => number)).toEqual([1, 2]);
   });
 
-  it("shows that the room waits when there is no game", () => {
+  it("shows zeros when there is no game", () => {
     const state = new RoomState();
-    expect(state.toJSON()).toEqual(WAITING);
+    expect(state.toJSON()).toEqual(LOBBY);
     copyGame(createGame(1, ["a", "b"]), state);
     copyGame(null, state);
-    expect(state.toJSON()).toEqual(WAITING);
+    expect(state.toJSON()).toEqual(LOBBY);
+  });
+});
+
+describe("copySeats", () => {
+  it("copies the team and its host, and gives a name to a player without one", () => {
+    const seats = new Seats();
+    seats.add("a", "Ada");
+    seats.add("b", "");
+    const state = new RoomState();
+    copySeats(seats, state);
+    expect(state.toJSON()).toEqual({
+      ...LOBBY,
+      host: "a",
+      seats: {
+        a: { number: 1, name: "Ada", bot: false },
+        b: { number: 2, name: "Player 2", bot: false },
+      },
+    });
+  });
+
+  it("forgets a player who left, and the others move up", () => {
+    const seats = new Seats();
+    for (const key of ["a", "b", "c"]) seats.add(key, "");
+    const state = new RoomState();
+    copySeats(seats, state);
+    seats.remove("a");
+    copySeats(seats, state);
+    expect(state.host).toBe("b");
+    expect(state.seats.toJSON()).toEqual({
+      b: { number: 1, name: "Player 1", bot: false },
+      c: { number: 2, name: "Player 2", bot: false },
+    });
   });
 });
 
@@ -92,7 +128,7 @@ describe("copyIsland", () => {
     const state = new RoomState();
     copyIsland(createGame(1, ["a", "b"]), state);
     copyIsland(null, state);
-    expect(state.toJSON()).toEqual(WAITING);
+    expect(state.toJSON()).toEqual(LOBBY);
   });
 
   it("sends the map when the round starts, and not with a step", () => {
