@@ -55,6 +55,12 @@ export class Seats {
   leave(key: string) {
     this.#gone.add(key);
   }
+
+  /** The round is over, so the seats of everybody who left are free again. */
+  freeGone() {
+    this.#seats = this.#seats.filter(({ key }) => !this.#gone.has(key));
+    this.#gone.clear();
+  }
 }
 
 /**
