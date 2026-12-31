@@ -15,6 +15,8 @@ export const CONFIG = {
   allFrozenSeconds: 5,
   /** How long a full lantern burns. */
   oilSeconds: 60,
+  /** How far the lantern shines. An empty one still glows, so the team can save the round. */
+  lightRadius: { empty: 1.5, full: 7 },
   /** Shards that have to reach the lighthouse, by number of players. */
   shardsToWin: { 2: 4, 3: 7, 4: 10 },
   /** Shards on the island that the round does not need, so nobody has to find the last one. */
