@@ -1,5 +1,6 @@
 import type { Vector } from "../game/state.ts";
 import { drawLighthouse, drawWater } from "./draw-island.ts";
+import { drawDarkness, type Light } from "./draw-light.ts";
 import { drawName, drawPlayer, type ShownPlayer } from "./draw-players.ts";
 import { drawCarried, drawThing, type ShownThing } from "./draw-things.ts";
 import type { IslandPicture } from "./island-keeper.ts";
@@ -14,12 +15,13 @@ export interface Picture {
   delivered: number;
   things: ShownThing[];
   players: ShownPlayer[];
+  light: Light | null;
 }
 
 /** Draws one picture over the old one. */
 export function draw(
   context: CanvasRenderingContext2D,
-  { island, lighthouse, delivered, things, players }: Picture,
+  { island, lighthouse, delivered, things, players, light }: Picture,
   view: View,
   pixelRatio: number,
 ) {
@@ -40,7 +42,8 @@ export function draw(
   for (const player of before) drawPlayerWithThing(context, player);
   context.resetTransform();
 
-  // Names come last, so nothing hides them.
+  drawDarkness(context, light, view);
+  // Names come last, so nothing hides them and friends find each other in the dark.
   for (const player of players) drawName(context, player, view, pixelRatio);
 }
 
