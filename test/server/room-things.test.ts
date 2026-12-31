@@ -47,9 +47,12 @@ describe("the things on the ground", () => {
   afterAll(() => colyseus.shutdown());
 
   async function openWithTwo() {
+    vi.mocked(step).mockClear();
     const a: Browser = await colyseus.sdk.create<RoomState>("lantern");
     const b: Browser = await colyseus.sdk.joinById<RoomState>(a.roomId);
     for (const { state } of [a, b]) await eventually(() => expect(state.players.size).toBe(2));
+    // The players can arrive before the first step of the round.
+    await eventually(() => expect(step).toHaveBeenCalled());
     const game = vi.mocked(step).mock.lastCall?.[0];
     if (!game) throw new Error("No step ran");
     return { both: [a, b], things: game.things };
