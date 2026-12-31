@@ -1,10 +1,13 @@
+import { CONFIG } from "../game/config.ts";
+
 /** Names stay short, so they fit over a player on the screen. */
 export const LONGEST_NAME = 16;
 
 export interface Seat {
-  /** Who sits here. For a person it is the session id. */
+  /** Who sits here. For a person it is the session id, for a bot it is "bot-1" and so on. */
   key: string;
   name: string;
+  bot: boolean;
 }
 
 /** Who belongs to the team, in the order in which they came. The first person is the host. */
@@ -19,11 +22,28 @@ export class Seats {
 
   /** The key of the one who starts the round, or "" when nobody is here. */
   get host(): string {
-    return this.#seats.find(({ key }) => !this.#gone.has(key))?.key ?? "";
+    return this.#seats.find(({ key, bot }) => !bot && !this.#gone.has(key))?.key ?? "";
+  }
+
+  get full(): boolean {
+    return this.#seats.length >= CONFIG.maxPlayers;
   }
 
   add(key: string, name: unknown) {
-    this.#seats.push({ key, name: cleanName(name) });
+    this.#seats.push({ key, name: cleanName(name), bot: false });
+  }
+
+  /** Puts a bot on a free seat. It gets the lowest number that no other bot has. */
+  addBot() {
+    if (this.full) return;
+    let number = 1;
+    while (this.#seats.some(({ key }) => key === `bot-${number}`)) number++;
+    this.#seats.push({ key: `bot-${number}`, name: `Bot ${number}`, bot: true });
+  }
+
+  /** Takes this bot away. A key of a person changes nothing, so nobody can be thrown out. */
+  removeBot(key: unknown) {
+    this.#seats = this.#seats.filter((seat) => !(seat.bot && seat.key === key));
   }
 
   /** Frees the seat. This is only right in the lobby. */

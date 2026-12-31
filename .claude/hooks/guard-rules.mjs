@@ -1,6 +1,7 @@
 // Decides which actions of an agent are too dangerous. Pure, so every rule has a test.
 // This stops mistakes. The real lock is the ruleset on GitHub, which holds even without this hook.
 import { DATES, judgeGlob, judgeNames, judgePath } from "./forbidden-names.mjs";
+import { isHarmless, isOnlySearch, isOnlyText } from "./harmless.mjs";
 import { program, splitCommands } from "./shell-words.mjs";
 
 const MERGE = "only the human merges a pull request";
@@ -9,7 +10,8 @@ const REVIEW =
 const STATUS = "use `npm run board`, at most to QA. Accepted, Done and closing belong to the human";
 const FORCE = "never force push, add a new commit instead";
 const MAIN = "main changes only through a pull request";
-const HOOKS = "never skip the git hooks, repair the cause";
+const HOOKS =
+  "never skip the git hooks, repair the cause. Reading is fine: `git config --get core.hooksPath`";
 const BRANCH = "name the branch you push, for example `git push -u origin feat/12-room-codes`";
 const HIDDEN = "a GraphQL request from a file can't be checked, write the query in the command";
 const RULES =
@@ -120,8 +122,13 @@ function judgeMcp(tool, input) {
  * @returns {string | null}
  */
 export function judgeCommand(command, powershell = false) {
+  if (isHarmless(command)) return null;
+  // These two patterns are about Bash. In PowerShell some signs mean something else.
+  const mayNameDates = !powershell && isOnlySearch(command);
+  const onlyText = !powershell && isOnlyText(command);
   for (const { words, isText } of splitCommands(command, powershell)) {
-    const names = isText ? null : judgeNames(words, powershell);
+    if (isText && onlyText) continue;
+    const names = isText ? null : judgeNames(words, powershell, mayNameDates);
     const reason = judgeRequest(words) ?? judgePrograms(words) ?? names;
     if (reason) return reason;
   }
@@ -183,6 +190,10 @@ function judgeGit(words) {
   return name === "push" ? judgePush(args) : null;
 }
 
+// The file behind a redirect, for example "$S/out.txt". The words have no quotes any more, so this
+// asks for a folder and an ending. Then it can't be a branch in a variable.
+const OUTPUT_FILE = /^\$\w+\/[\w./-]*\w\.(txt|log)$/;
+
 /** @param {string[]} args everything after "git push" */
 function judgePush(args) {
   if (args.some((word) => /^--(fo|mi)|^-[a-zA-Z]*f/.test(word))) return FORCE;
@@ -192,6 +203,7 @@ function judgePush(args) {
   for (let index = 0; index < args.length; index++) {
     const word = args[index] ?? "";
     if (/^(-o|--push-option|--receive-pack|--exec|--repo)$/.test(word)) index++;
+    else if (/^\d?>>?$/.test(word) && OUTPUT_FILE.test(args[index + 1] ?? "")) index++;
     else if (!word.startsWith("-") && !/^\d*[<>]/.test(word)) places.push(word);
   }
   const branches = places.slice(1);

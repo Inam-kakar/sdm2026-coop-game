@@ -10,12 +10,16 @@ const WON = { won: true, reason: "shards" };
 const TIME_OVER = { won: false, reason: "time" };
 const ALL_FROZEN = { won: false, reason: "frozen" };
 
-/** Three players. The first one has the lantern, and as many gatherers as asked are frozen. */
+/**
+ * Three players. The first one has the lantern, and as many gatherers as asked are frozen. They
+ * are out of reach, so nobody thaws them. The others stand in the light and stay warm.
+ */
 function gameWith({ frozen = 0, ...change }: { frozen?: number } & Partial<Game>): Game {
   const game = createGame(1, ["a", "b", "c"]);
   for (const [index, player] of game.players.entries()) {
     player.carries = index === 0 ? "lantern" : null;
     player.frozen = index > 0 && index <= frozen;
+    player.position = { x: player.frozen ? 10 + 2 * CONFIG.reach : 10, y: 10 };
   }
   return { ...game, ...change };
 }
