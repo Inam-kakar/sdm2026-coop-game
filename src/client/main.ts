@@ -1,6 +1,7 @@
 import "./style.css";
 import { joinProblem, joinRoom, roomCode, type Wish } from "./connect.ts";
 import { JOINING, startGameScreen } from "./game-screen.ts";
+import { sendKeyboard } from "./keyboard.ts";
 import { createMessage } from "./message.ts";
 import { createStartScreen, savedName } from "./start-screen.ts";
 
@@ -18,6 +19,7 @@ async function play(app: HTMLElement, wish: Wish) {
     // The address is now the link for friends, and a reload comes back to this room.
     history.replaceState(null, "", `?room=${room.roomId}`);
     startGameScreen(app, room, message);
+    sendKeyboard(window, room);
   } catch (error) {
     console.error(error);
     message.hide();
