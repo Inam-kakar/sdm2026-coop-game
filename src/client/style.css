@@ -38,3 +38,79 @@ canvas {
   margin: 0.5rem 0 0;
   font-size: 1.125rem;
 }
+
+.start {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  align-content: safe center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 30%, #3a3222, transparent 60vmin);
+}
+
+.start:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem);
+}
+
+.start h1,
+.start p {
+  margin: 0;
+  text-align: center;
+}
+
+.start h1 {
+  color: #ffd97a;
+  font-size: 3rem;
+  text-shadow: 0 0 1.5rem #ffb84d;
+}
+
+.start .problem {
+  color: #ffb199;
+  font-weight: 600;
+}
+
+.start .problem:empty {
+  display: none;
+}
+
+.start form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.start input,
+.start button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #5b7690;
+  border-radius: 0.5rem;
+  background: #12263a;
+  color: inherit;
+  font: inherit;
+}
+
+.start #code {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.start button {
+  border-color: #ffd97a;
+  background: #ffd97a;
+  color: #0b1a2b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.start button:hover {
+  background: #ffe7a8;
+}
+
+.start :focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}

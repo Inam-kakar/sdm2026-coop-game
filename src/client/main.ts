@@ -1,19 +1,30 @@
 import "./style.css";
-import { joinProblem, joinRoom, roomCode } from "./connect.ts";
+import { joinProblem, joinRoom, roomCode, type Wish } from "./connect.ts";
 import { JOINING, startGameScreen } from "./game-screen.ts";
 import { createMessage } from "./message.ts";
+import { createStartScreen, savedName } from "./start-screen.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("index.html has no #app element");
 
 const message = createMessage(app);
-message.show(JOINING);
+const startScreen = createStartScreen(app, (wish) => play(app, wish));
+
+async function play(app: HTMLElement, wish: Wish) {
+  startScreen.hide();
+  message.show(JOINING);
+  try {
+    const room = await joinRoom(wish);
+    // The address is now the link for friends, and a reload comes back to this room.
+    history.replaceState(null, "", `?room=${room.roomId}`);
+    startGameScreen(app, room, message);
+  } catch (error) {
+    console.error(error);
+    message.hide();
+    startScreen.show(joinProblem(error, wish.code), wish.code);
+  }
+}
 
 const code = roomCode(window.location.search);
-joinRoom(code).then(
-  (room) => startGameScreen(app, room, message),
-  (error) => {
-    console.error(error);
-    message.show(joinProblem(error, code));
-  },
-);
+if (code) play(app, { name: savedName(), code });
+else startScreen.show();
