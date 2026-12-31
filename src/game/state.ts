@@ -21,6 +21,13 @@ export interface Player {
   frozen: boolean;
 }
 
+/** How a round ended, for everybody together. */
+export interface Result {
+  won: boolean;
+  /** Enough shards, no time left, or nobody left who can gather. */
+  reason: "shards" | "time" | "frozen";
+}
+
 /** Everything about a running round. It is plain data, so it can be copied and compared. */
 export interface Game {
   timeLeft: number;
@@ -32,6 +39,10 @@ export interface Game {
   /** What lies on the ground. */
   things: Thing[];
   players: Player[];
+  /** For how many seconds all gatherers have been frozen together. */
+  frozenSeconds: number;
+  /** Null while the round is running. */
+  result: Result | null;
 }
 
 /** The start of a round. The same seed and players always give the same round. */
@@ -57,6 +68,8 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
       warmth: CONFIG.warmthSeconds,
       frozen: false,
     })),
+    frozenSeconds: 0,
+    result: null,
   };
 }
 

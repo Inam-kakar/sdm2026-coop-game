@@ -9,6 +9,8 @@ export const CONFIG = {
   bodyRadius: 0.3,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
+  /** The team loses when all gatherers are frozen together for this long. */
+  allFrozenSeconds: 5,
   /** How long a full lantern burns. */
   oilSeconds: 60,
   /** How far the lantern shines. An empty one still glows, so the team can save the round. */
