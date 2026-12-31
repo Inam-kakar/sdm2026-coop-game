@@ -1,7 +1,8 @@
 import "./style.css";
 import { joinProblem, joinRoom, roomCode } from "./connect.ts";
-import { JOINING, startGameScreen } from "./game-screen.ts";
+import { startGameScreen } from "./game-screen.ts";
 import { createMessage } from "./message.ts";
+import { JOINING } from "./sentence.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("index.html has no #app element");
