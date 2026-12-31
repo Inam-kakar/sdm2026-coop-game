@@ -1,6 +1,7 @@
 import type { GameConnection } from "./connect.ts";
 import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
+import { lightOf } from "./draw-light.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { createEndScreen } from "./end-screen.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
@@ -77,7 +78,13 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
       kind,
       position: { x, y },
     }));
-    draw(context, { island, lighthouse, delivered, things, players }, view, devicePixelRatio);
+    const light = lightOf(players, state.oil, time / 1000);
+    draw(
+      context,
+      { island, lighthouse, delivered, things, players, light },
+      view,
+      devicePixelRatio,
+    );
     const me = state.players.get(room.sessionId);
     if (me) hud.show(state, me);
   }
