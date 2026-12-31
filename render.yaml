@@ -1,0 +1,15 @@
+# The host Render reads this file. It builds and starts the game after every merge to main.
+# Fields: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: lantern-coop
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # main changes only through pull requests with green checks, so every merge may go online.
+    autoDeployTrigger: commit
+    # The Node version comes from "engines" in package.json, and the port from the variable PORT.
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health

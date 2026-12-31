@@ -23,6 +23,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `.github/workflows/`                                          | The jobs `check`, `security`, `commits`, `issue-accepted` and `protection`                 |
 | `HARNESS.md`                                                  | What each part of the harness prevents, and which real mistakes it caught                  |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Forms for issues and pull requests                                                         |
+| `render.yaml`                                                 | How the host Render builds and starts the game. A merge to main goes online by itself      |
 | `.claude/skills/`                                             | Steps for work that comes back. Each folder is one skill                                   |
 
 Update this table in the same pull request that adds a folder.
