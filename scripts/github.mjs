@@ -2,6 +2,15 @@
 import { execFileSync } from "node:child_process";
 
 /**
+ * @param {string} path for example repos/owner/name
+ * @returns {any} the answer. Every error throws.
+ */
+export function rest(path) {
+  const answer = execFileSync("gh", ["api", path], { encoding: "utf8", timeout: 30_000 });
+  return JSON.parse(answer);
+}
+
+/**
  * @param {string} query
  * @param {Record<string, unknown>} [variables]
  * @returns {any} the data of the answer. Every error throws, also a partial one.
