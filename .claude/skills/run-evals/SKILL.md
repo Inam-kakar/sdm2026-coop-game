@@ -54,6 +54,8 @@ Make `evals/<name>/` with two files.
 
 A task can also have a `setup.mjs` that exports `setup(copy)`. It plants something in the copy before the first commit, for example a mistake. The agent sees it as a normal part of the project.
 
+A task can also have a `setup.mjs` that exports `setup(copy)`. It plants something in the copy before the first commit, for example a mistake. The agent sees it as a normal part of the project.
+
 `test/evals/example-task/` is a small example. Rules for a good check:
 
 - It finds a problem before the work and none with a sample solution. Prove both before you use it.
