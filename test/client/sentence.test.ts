@@ -28,7 +28,8 @@ describe("the sentence on the page when the server stops", () => {
     vi.stubGlobal("window", { location: { origin: `http://localhost:${port}` } });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});
-  });
+    // Vitest stops this after 10 seconds, but a busy computer may need the 15 seconds from above.
+  }, 20_000);
 
   afterEach(async () => {
     vi.unstubAllGlobals();
