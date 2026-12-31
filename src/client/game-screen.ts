@@ -1,4 +1,3 @@
-import { CONFIG } from "../game/config.ts";
 import type { GameConnection } from "./connect.ts";
 import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
@@ -7,9 +6,8 @@ import { type Glide, glideTo, placeOf } from "./glide.ts";
 import { createHud } from "./hud.ts";
 import { keepIsland } from "./island-keeper.ts";
 import type { Message } from "./message.ts";
+import { watchSentence } from "./sentence.ts";
 import { canvasSize, viewOn } from "./view.ts";
-
-export const JOINING = "Joining the game.";
 
 /** Shows the room on a canvas, picture after picture. A sentence replaces it while there is no round. */
 export function startGameScreen(parent: HTMLElement, room: GameConnection, message: Message) {
@@ -23,8 +21,6 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
   const hud = createHud(parent);
-  /** What is wrong with the connection, or "" when it is fine. */
-  let trouble = JOINING;
 
   /** The players at the place where they are on the screen now. */
   function movePlayers(seconds: number): ShownPlayer[] {
@@ -54,25 +50,11 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     if (canvas.height !== height) canvas.height = height;
   }
 
-  function showSentence(sentence: string) {
-    canvas.hidden = true;
-    hud.hide();
-    message.show(sentence);
-  }
-
-  /** Until the lobby has a screen of its own. */
-  function lobbyText(): string {
-    const { seats, host } = room.state;
-    const here = `Players here: ${seats.size} of ${CONFIG.maxPlayers}. Friends join with the code ${room.roomId}.`;
-    if (host !== room.sessionId) return `${here} Wait until the host starts the round.`;
-    return `${here} Press Enter to start with at least ${CONFIG.minPlayers} players.`;
-  }
-
   function showPicture(context: CanvasRenderingContext2D, time: number) {
     const seconds = (time - lastTime) / 1000;
     lastTime = time;
-    // Before the first state arrives there is nothing to read.
-    if (trouble) return showSentence(trouble);
+    // A sentence is shown instead. Before the first state there would also be nothing to read.
+    if (canvas.hidden) return;
     const { state } = room;
     if (state.ground !== ground) {
       ground = state.ground;
@@ -80,9 +62,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     }
     const players = movePlayers(seconds);
     const own = players.find((player) => player.own);
-    if (state.phase === "lobby" || !own) return showSentence(lobbyText());
-    canvas.hidden = false;
-    message.hide();
+    if (!own) return;
     const { devicePixelRatio } = window;
     fitCanvas(devicePixelRatio);
     const view = viewOn(own.position, canvas);
@@ -103,23 +83,18 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     requestAnimationFrame((next) => loop(context, next));
   }
 
+  watchSentence(room, (sentence) => {
+    canvas.hidden = sentence !== "";
+    if (sentence) {
+      hud.hide();
+      message.show(sentence);
+    } else {
+      message.hide();
+    }
+  });
   // The server ignores this when it is not the host or not the time to start.
   window.addEventListener("keydown", ({ key }) => {
     if (key === "Enter") room.send("start");
-  });
-  // The first state comes a moment after joining.
-  room.onStateChange.once(() => {
-    trouble = "";
-  });
-  // The connection broke. The SDK tries to get it back for a while, and then the room is left.
-  room.onDrop(() => {
-    trouble = "The connection is lost. Trying to get it back.";
-  });
-  room.onReconnect(() => {
-    trouble = "";
-  });
-  room.onLeave(() => {
-    trouble = "The connection to the game ended. Reload the page to join again.";
   });
   requestAnimationFrame((time) => loop(context, time));
 }
