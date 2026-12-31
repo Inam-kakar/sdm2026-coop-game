@@ -30,13 +30,14 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   function movePlayers(seconds: number): ShownPlayer[] {
     const next = new Map<string, Glide>();
     const shown: ShownPlayer[] = [];
-    for (const [id, { number, x, y, facingX, facingY }] of room.state.players.entries()) {
+    for (const [id, { number, x, y, facingX, facingY, carries }] of room.state.players.entries()) {
       const glide = glideTo(glides.get(id), { x, y }, seconds);
       next.set(id, glide);
       shown.push({
         number,
         position: placeOf(glide),
         facing: { x: facingX, y: facingY },
+        carries,
         own: id === room.sessionId,
       });
     }
@@ -83,7 +84,12 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
       island = createIslandPicture(ground, islandScale);
     }
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
-    draw(context, { island, lighthouse, players }, view, devicePixelRatio);
+    const delivered = state.shardsDelivered / state.shardsNeeded;
+    const things = [...state.things.values()].map(({ kind, x, y }) => ({
+      kind,
+      position: { x, y },
+    }));
+    draw(context, { island, lighthouse, delivered, things, players }, view, devicePixelRatio);
     const me = state.players.get(room.sessionId);
     if (me) hud.show(state, me);
   }

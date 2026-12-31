@@ -1,19 +1,23 @@
 import type { Vector } from "../game/state.ts";
 import { drawLighthouse, drawWater } from "./draw-island.ts";
 import { drawName, drawPlayer, type ShownPlayer } from "./draw-players.ts";
+import { drawCarried, drawThing, type ShownThing } from "./draw-things.ts";
 import type { View } from "./view.ts";
 
 /** Everything that is on the screen at one moment. */
 export interface Picture {
   island: HTMLCanvasElement;
   lighthouse: Vector;
+  /** The part of the needed shards that is already there, from 0 to 1. */
+  delivered: number;
+  things: ShownThing[];
   players: ShownPlayer[];
 }
 
 /** Draws one picture over the old one. */
 export function draw(
   context: CanvasRenderingContext2D,
-  { island, lighthouse, players }: Picture,
+  { island, lighthouse, delivered, things, players }: Picture,
   view: View,
   pixelRatio: number,
 ) {
@@ -22,14 +26,20 @@ export function draw(
 
   // From here on, one unit is one tile.
   context.setTransform(view.scale, 0, 0, view.scale, view.shift.x, view.shift.y);
+  for (const thing of things) drawThing(context, thing);
   // What is further down on the screen is nearer, so it comes later and covers the rest.
   const behind = players.filter(({ position }) => position.y < lighthouse.y);
   const before = players.filter(({ position }) => position.y >= lighthouse.y);
-  for (const player of behind) drawPlayer(context, player);
-  drawLighthouse(context, lighthouse);
-  for (const player of before) drawPlayer(context, player);
+  for (const player of behind) drawPlayerWithThing(context, player);
+  drawLighthouse(context, lighthouse, delivered);
+  for (const player of before) drawPlayerWithThing(context, player);
   context.resetTransform();
 
   // Names come last, so nothing hides them.
   for (const player of players) drawName(context, player, view, pixelRatio);
+}
+
+function drawPlayerWithThing(context: CanvasRenderingContext2D, player: ShownPlayer) {
+  drawPlayer(context, player);
+  drawCarried(context, player.position, player.carries);
 }
