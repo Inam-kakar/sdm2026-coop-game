@@ -1,13 +1,13 @@
 import { randomInt } from "node:crypto";
 import { type Client, CloseCode, ErrorCode, Room, ServerError } from "colyseus";
 import { CONFIG } from "../game/config.ts";
-import { LOBBY, playRound, type Round, startRound } from "../game/round.ts";
+import { LOBBY, playRound, type Round, returnToLobby, startRound } from "../game/round.ts";
 import type { Game } from "../game/state.ts";
 import type { Input } from "../game/step.ts";
 import { Bots } from "./bots.ts";
 import { roomCodes } from "./codes.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
-import { copyGame, copyIsland, copySeats, RoomState } from "./room-state.ts";
+import { copyIsland, copyRound, copySeats, RoomState } from "./room-state.ts";
 import { Seats } from "./seats.ts";
 
 const STEPS_PER_SECOND = 30;
@@ -28,6 +28,7 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   /** What a browser can ask for. A message with another name ends its connection. */
   override messages = {
     start: ({ sessionId }: Client) => this.#start(sessionId),
+    again: ({ sessionId }: Client) => this.#again(sessionId),
     addBot: ({ sessionId }: Client) => this.#changeBots(sessionId, () => this.#seats.addBot()),
     removeBot: ({ sessionId }: Client, key: unknown) =>
       this.#changeBots(sessionId, () => this.#seats.removeBot(key)),
@@ -94,8 +95,17 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     this.#round = startRound(this.#round, this.nextSeed(), ids);
     this.#bots.forget();
     this.lock();
-    copyIsland(this.#game, this.state);
-    this.#showRound();
+    this.#showNewRound();
+  }
+
+  /** After the end the host brings the team back to the lobby. The code and the seats stay. */
+  #again(sessionId: string) {
+    if (this.#broken || this.#round.phase !== "ended" || sessionId !== this.#seats.host) return;
+    this.#round = returnToLobby(this.#round);
+    this.#seats.freeGone();
+    copySeats(this.#seats, this.state);
+    this.unlock();
+    this.#showNewRound();
   }
 
   /** Only the host adds and removes bots, and only in the lobby. */
@@ -108,17 +118,13 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   #moveGame(seconds: number) {
     if (this.#broken || this.#round.phase !== "playing") return;
     this.#round = playRound(this.#round, this.#readInputs(this.#round.game), seconds);
-    this.#showRound();
+    copyRound(this.#round, this.state);
   }
 
-  #showRound() {
-    this.state.phase = this.#round.phase;
-    copyGame(this.#game, this.state);
-  }
-
-  /** The game of the round, or null in the lobby. */
-  get #game(): Game | null {
-    return this.#round.phase === "lobby" ? null : this.#round.game;
+  /** The map comes or goes here, and never in a step. */
+  #showNewRound() {
+    copyIsland(this.#round.phase === "lobby" ? null : this.#round.game, this.state);
+    copyRound(this.#round, this.state);
   }
 
   /** The newest input of every client, under the session id that the server gave it, and the bots. */
