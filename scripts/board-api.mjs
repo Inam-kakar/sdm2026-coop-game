@@ -1,12 +1,17 @@
 // Reads and changes the Lantern board on GitHub.
-import { graphql } from "./github.mjs";
+import { graphql, rest } from "./github.mjs";
 
 const OWNER = "Inam-kakar";
 const REPO = "sdm2026-coop-game";
 const BOARD = 3;
 
 /**
- * @typedef {{ issueId: string, itemId: string | null, status: string | null }} Card
+ * @typedef {{
+ *   issueId: string,
+ *   itemId: string | null,
+ *   status: string | null,
+ *   changedAt?: string | null,
+ * }} Card changedAt is when the status was set
  * @typedef {{
  *   read: (issue: number) => Card,
  *   add: (issueId: string) => string,
@@ -31,7 +36,7 @@ function read(issue) {
               id
               project { number owner { ... on User { login } } }
               fieldValueByName(name: "Status") {
-                ... on ProjectV2ItemFieldSingleSelectValue { name }
+                ... on ProjectV2ItemFieldSingleSelectValue { name updatedAt }
               }
             }
           }
@@ -50,24 +55,33 @@ function read(issue) {
     issueId: repository.issue.id,
     itemId: item?.id ?? null,
     status: item?.fieldValueByName?.name ?? null,
+    changedAt: item?.fieldValueByName?.updatedAt ?? null,
   };
 }
 
 /**
  * @param {number} pullRequest
- * @returns {{ body: string, branch: string }}
+ * @returns {{ body: string, branch: string } & import("./accepted-rules.mjs").History}
  */
 export function readPullRequest(pullRequest) {
   const { repository } = graphql(
     `query($owner: String!, $repo: String!, $number: Int!) {
       repository(owner: $owner, name: $repo) {
-        pullRequest(number: $number) { body headRefName }
+        pullRequest(number: $number) {
+          body
+          headRefName
+          headRefOid
+          reviews(last: 100) { nodes { state submittedAt author { login } commit { oid } } }
+        }
       }
     }`,
     { owner: OWNER, repo: REPO, number: pullRequest },
   );
-  const { body, headRefName } = repository.pullRequest;
-  return { body, branch: headRefName };
+  const { body, headRefName: branch, headRefOid: head, reviews } = repository.pullRequest;
+  // The date inside a commit comes from the computer of its author. This list comes from GitHub.
+  const ref = encodeURIComponent(`refs/heads/${branch}`);
+  const pushes = rest(`repos/${OWNER}/${REPO}/activity?ref=${ref}&per_page=100`);
+  return { body, branch, head, pushes, reviews: reviews.nodes, human: OWNER };
 }
 
 function describeBoard() {
