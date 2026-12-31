@@ -3,6 +3,7 @@ import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
+import { createHud } from "./hud.ts";
 import { keepIsland } from "./island-keeper.ts";
 import type { Message } from "./message.ts";
 import { canvasSize, viewOn } from "./view.ts";
@@ -21,6 +22,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   const islandFor = keepIsland(createIslandPicture);
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
+  const hud = createHud(parent);
   /** What is wrong with the connection, or "" when it is fine. */
   let trouble = JOINING;
 
@@ -53,6 +55,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
 
   function showSentence(sentence: string) {
     canvas.hidden = true;
+    hud.hide();
     message.show(sentence);
   }
 
@@ -77,6 +80,8 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     const island = islandFor(ground, view.scale, time);
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
     draw(context, { island, lighthouse, players }, view, devicePixelRatio);
+    const me = state.players.get(room.sessionId);
+    if (me) hud.show(state, me);
   }
 
   function loop(context: CanvasRenderingContext2D, time: number) {
