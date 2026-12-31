@@ -100,17 +100,28 @@ export function drawWater(context: CanvasRenderingContext2D) {
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
 }
 
+/** The glow of the lighthouse. It gets wider and brighter with every shard, up to delivered = 1. */
+export function glowOf(delivered: number): { radius: number; strength: number } {
+  const part = Math.min(1, Math.max(0, delivered));
+  return { radius: 1.4 + 1.8 * part, strength: 0.35 + 0.6 * part };
+}
+
 /** Draws the lighthouse from the front. It is lower than the distance to the first player. */
-export function drawLighthouse(context: CanvasRenderingContext2D, { x, y }: Vector) {
+export function drawLighthouse(
+  context: CanvasRenderingContext2D,
+  { x, y }: Vector,
+  delivered: number,
+) {
   context.save();
   context.translate(x, y);
   context.scale(0.85, 0.85);
 
-  const glow = context.createRadialGradient(0, -1.05, 0.1, 0, -1.05, 1.6);
-  glow.addColorStop(0, "rgb(255 217 122 / 0.5)");
+  const { radius, strength } = glowOf(delivered);
+  const glow = context.createRadialGradient(0, -1.05, 0.1, 0, -1.05, radius);
+  glow.addColorStop(0, `rgb(255 217 122 / ${strength})`);
   glow.addColorStop(1, "rgb(255 217 122 / 0)");
   context.fillStyle = glow;
-  context.fillRect(-1.6, -2.65, 3.2, 3.2);
+  context.fillRect(-radius, -1.05 - radius, 2 * radius, 2 * radius);
 
   context.fillStyle = COLOURS.towerSide;
   context.beginPath();

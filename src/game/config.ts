@@ -11,6 +11,8 @@ export const CONFIG = {
   reach: 1.5,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
+  /** How many seconds of warmth come back in one second in the light. */
+  warmingSpeed: 2,
   /** How long the carrier has to stand next to a frozen gatherer to thaw them. */
   thawSeconds: 2,
   /** The warmth after that, in seconds. Less than full, so they have to stay near the light. */
@@ -27,6 +29,8 @@ export const CONFIG = {
   extraShards: 3,
   /** A round needs two refills of the lantern. The other cans are for lost time. */
   oilCans: 4,
+  /** How long it takes until a new can appears for one that was used. */
+  newCanSeconds: 20,
   /** Shards and oil cans lie at least this far from the lighthouse. */
   thingDistance: 8,
   /** How far from the lighthouse the players start. */
