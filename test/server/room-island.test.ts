@@ -19,6 +19,8 @@ afterAll(() => colyseus.shutdown());
 it("sends both players the same island, once for each round", async () => {
   const a = await colyseus.sdk.joinOrCreate<roomState.RoomState>("lantern");
   const b = await colyseus.sdk.joinById<roomState.RoomState>(a.roomId);
+  expect(vi.mocked(roomState.copyIsland)).not.toHaveBeenCalled();
+  a.send("start");
   await vi.waitFor(() => expect(b.state.ground).toContain("#"), { timeout: 5000 });
   await vi.waitFor(() => expect(a.state.ground).toBe(b.state.ground), { timeout: 5000 });
   expect(b.state.ground.split("\n")[Math.floor(b.state.lighthouseY)]).toContain(".");
@@ -29,7 +31,7 @@ it("sends both players the same island, once for each round", async () => {
     () => expect(vi.mocked(roomState.copyGame).mock.calls.length).toBeGreaterThan(steps + 5),
     { timeout: 5000 },
   );
-  // One for each player who joined. The steps in between added none.
-  expect(copies).toBe(2);
+  // One when the round started. The steps in between added none.
+  expect(copies).toBe(1);
   expect(vi.mocked(roomState.copyIsland).mock.calls.length).toBe(copies);
 });
