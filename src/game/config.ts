@@ -7,6 +7,8 @@ export const CONFIG = {
   walkSpeed: 4,
   /** The body is a circle. Below half a tile, so everybody fits through a gap of one tile. */
   bodyRadius: 0.3,
+  /** How far a player reaches, from the middle of the body. Longer than the way around a corner of the lighthouse. */
+  reach: 1.5,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
   /** How long a full lantern burns. */
@@ -17,6 +19,8 @@ export const CONFIG = {
   extraShards: 3,
   /** A round needs two refills of the lantern. The other cans are for lost time. */
   oilCans: 4,
+  /** How long it takes until a new can appears for one that was used. */
+  newCanSeconds: 20,
   /** Shards and oil cans lie at least this far from the lighthouse. */
   thingDistance: 8,
   /** How far from the lighthouse the players start. */

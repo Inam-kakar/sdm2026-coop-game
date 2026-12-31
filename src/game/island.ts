@@ -58,9 +58,7 @@ export function createIsland(random: Random): Island {
 
 /** Puts shards and oil cans on free ground, each on a tile of its own. */
 export function placeThings(island: Island, shards: number, random: Random): Thing[] {
-  const free = groundTiles(island.ground)
-    .map(centerOf)
-    .filter((place) => distance(place, island.lighthouse) >= CONFIG.thingDistance);
+  const free = placesForThings(island);
   const place = (kind: Thing["kind"], count: number): Thing[] =>
     Array.from({ length: count }, (_, index) => ({
       id: `${kind}-${index + 1}`,
@@ -68,6 +66,23 @@ export function placeThings(island: Island, shards: number, random: Random): Thi
       position: takeOne(free, random),
     }));
   return [...place("shard", shards), ...place("oil", CONFIG.oilCans)];
+}
+
+/** A random place for one more thing, where nothing lies yet. */
+export function freePlace(island: Island, things: readonly Thing[], random: Random): Vector {
+  const taken = new Set(things.map(({ position }) => tileName(position)));
+  const free = placesForThings(island).filter((place) => !taken.has(tileName(place)));
+  return takeOne(free, random);
+}
+
+function placesForThings({ ground, lighthouse }: Island): Vector[] {
+  return groundTiles(ground)
+    .map(centerOf)
+    .filter((place) => distance(place, lighthouse) >= CONFIG.thingDistance);
+}
+
+function tileName({ x, y }: Vector): string {
+  return `${Math.floor(x)} ${Math.floor(y)}`;
 }
 
 /** Every player starts on another side of the lighthouse. */
@@ -177,7 +192,7 @@ function centerOf({ x, y }: Vector): Vector {
   return { x: x + 0.5, y: y + 0.5 };
 }
 
-function distance(a: Vector, b: Vector): number {
+export function distance(a: Vector, b: Vector): number {
   return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }
 

@@ -31,6 +31,12 @@ export interface Game {
   island: Island;
   /** What lies on the ground. */
   things: Thing[];
+  /** The number for the id of the next thing that lands on the ground, so no id comes twice. */
+  nextThing: number;
+  /** For every used can the seconds until a new one appears. */
+  newCans: number[];
+  /** Decides where the next new can appears. It changes with every can. */
+  seed: number;
   players: Player[];
 }
 
@@ -42,13 +48,17 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
   const random = createRandom(seed);
   const carrier = Math.floor(random() * playerIds.length);
   const island = createIsland(random);
+  const things = placeThings(island, shardsNeeded + CONFIG.extraShards, random);
   return {
     timeLeft: CONFIG.roundSeconds,
     oil: CONFIG.oilSeconds,
     shardsDelivered: 0,
     shardsNeeded,
     island,
-    things: placeThings(island, shardsNeeded + CONFIG.extraShards, random),
+    things,
+    nextThing: things.length + 1,
+    newCans: [],
+    seed: Math.floor(random() * 2 ** 32),
     players: playerIds.map((id, index) => ({
       id,
       position: startPlace(island, index),
