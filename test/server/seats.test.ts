@@ -74,6 +74,17 @@ describe("the seats", () => {
     expect(seats.host).toBe("");
   });
 
+  it("give the seat of the newest bot to a person", () => {
+    const seats = seatsOf("a");
+    seats.addBot();
+    seats.addBot();
+    expect(seats.replaceBot("b", " Bob ")).toBe("bot-2");
+    expect(seats.list[2]).toEqual({ key: "b", name: "Bob", bot: false });
+    expect(seats.replaceBot("c", "")).toBe("bot-1");
+    expect(seats.replaceBot("d", "")).toBeNull();
+    expect(seats.list.map(({ key }) => key)).toEqual(["a", "c", "b"]);
+  });
+
   it("take bots until they are full, and give every bot its own key", () => {
     const seats = seatsOf("a");
     const keys = () => seats.list.map(({ key }) => key);

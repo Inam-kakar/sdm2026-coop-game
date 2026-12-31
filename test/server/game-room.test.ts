@@ -5,6 +5,7 @@ import { CONFIG } from "../../src/game/config.ts";
 import { createGame } from "../../src/game/state.ts";
 import { GameRoom } from "../../src/server/game-room.ts";
 import { server } from "../../src/server/index.ts";
+import { FULL, RUNNING } from "../../src/server/refusals.ts";
 import { freePort } from "./free-port.ts";
 
 const SEED = 7;
@@ -203,20 +204,23 @@ describe("the game room", () => {
 
   it("lets nobody into a running round, and the round goes on", async () => {
     const { room, a } = await openWithTwo();
-    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toThrow("locked");
-    // Somebody who was on the way when the round started gets past the lock.
-    await room.unlock();
-    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toThrow("already started");
+    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toMatchObject({
+      ...{ code: RUNNING.code, message: RUNNING.text },
+    });
     const before = a.state.timeLeft;
     await eventually(() => expect(a.state.timeLeft).toBeLessThan(before));
     expect(a.state.seats.size).toBe(2);
   });
 
-  it("refuses a fifth client", async () => {
+  it("refuses a fifth client, also when many try at once", async () => {
     const room = await open();
     for (let count = 0; count < CONFIG.maxPlayers; count++) await colyseus.connectTo(room);
-    await expect(colyseus.sdk.joinById(room.roomId)).rejects.toThrow("locked");
-    expect(room.clients.length).toBe(4);
+    const answers = [1, 2, 3].map(() => colyseus.sdk.joinById(room.roomId));
+    for (const answer of answers) {
+      await expect(answer).rejects.toMatchObject({ code: FULL.code, message: FULL.text });
+    }
+    expect(room.clients.length).toBe(CONFIG.maxPlayers);
+    expect(room.state.seats.size).toBe(CONFIG.maxPlayers);
   });
 
   describe("when a room breaks", () => {

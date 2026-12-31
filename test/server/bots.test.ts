@@ -6,6 +6,7 @@ import { CONFIG } from "../../src/game/config.ts";
 import { step } from "../../src/game/step.ts";
 import type { GameRoom } from "../../src/server/game-room.ts";
 import { server } from "../../src/server/index.ts";
+import { RUNNING } from "../../src/server/refusals.ts";
 import type { RoomState } from "../../src/server/room-state.ts";
 import { freePort } from "./free-port.ts";
 
@@ -166,14 +167,38 @@ describe("bots in a room", () => {
     }
   });
 
-  it("keep a person out when they fill the room, until the host removes one", async () => {
+  it("make room for a friend when the lobby is full", async () => {
     const host = await open();
     for (let count = 1; count < CONFIG.maxPlayers; count++) host.send("addBot");
     await isRead(host);
-    await expect(colyseus.sdk.joinById(host.roomId)).rejects.toThrow("The room is full.");
-    host.send("removeBot", "bot-1");
-    await isRead(host);
-    const friend: Browser = await colyseus.sdk.joinById<RoomState>(host.roomId);
-    expect(seatsOf(host)).toEqual([host.sessionId, "bot-2", "bot-3", friend.sessionId]);
+    const friend: Browser = await colyseus.sdk.joinById<RoomState>(host.roomId, { name: "Bob" });
+    expect(seatsOf(host).sort()).toEqual(
+      [host.sessionId, "bot-1", "bot-2", friend.sessionId].sort(),
+    );
+    await eventually(() =>
+      expect(host.state.seats.get(friend.sessionId)).toMatchObject({ number: 4, name: "Bob" }),
+    );
+  });
+
+  it("give their player to a friend who joins a running round", async () => {
+    // The bot stands still, so its place can be compared.
+    vi.mocked(think).mockReturnValue({ input: STAND, memory: null });
+    const host = await playWithBot();
+    const bot = host.state.players.get("bot-1")?.toJSON();
+    const friend: Browser = await colyseus.sdk.joinById<RoomState>(host.roomId, { name: "Bob" });
+    await eventually(() => expect(host.state.players.has(friend.sessionId)).toBe(true));
+    // The same player with the same item at the same place. Only its key is new.
+    expect(host.state.players.get(friend.sessionId)?.toJSON()).toEqual(bot);
+    expect(host.state.players.size).toBe(2);
+    expect(host.state.seats.get(friend.sessionId)).toMatchObject({ name: "Bob", bot: false });
+
+    const input = friend.input();
+    Object.assign(input.data, { x: -1, y: 0, act: false });
+    input.send();
+    await eventually(() =>
+      expect(host.state.players.get(friend.sessionId)?.facingX).toBeCloseTo(-1),
+    );
+    // Now no bot is left.
+    await expect(colyseus.sdk.joinById(host.roomId)).rejects.toThrow(RUNNING.text);
   });
 });

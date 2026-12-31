@@ -42,6 +42,15 @@ export function playRound(round: Round, inputs: Inputs, seconds: number): Round 
   return { phase: game.result ? "ended" : "playing", game, stats };
 }
 
+/** Somebody else goes on with a player, at the same place and with the same item. */
+export function replacePlayer(round: Round, oldId: string, newId: string): Round {
+  if (round.phase === "lobby") return round;
+  const players = round.game.players.map((player) =>
+    player.id === oldId ? { ...player, id: newId } : player,
+  );
+  return { ...round, game: { ...round.game, players } };
+}
+
 /** Lets the team play again. The numbers of the old round are gone. */
 export function returnToLobby(round: Round): Round {
   if (round.phase !== "ended") throw wrongPhase("go back to the lobby", round);

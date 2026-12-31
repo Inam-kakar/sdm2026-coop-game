@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/game/config.ts";
 import type { Inputs } from "../../src/game/input.ts";
-import { LOBBY, playRound, type Round, returnToLobby, startRound } from "../../src/game/round.ts";
+import {
+  LOBBY,
+  playRound,
+  type Round,
+  replacePlayer,
+  returnToLobby,
+  startRound,
+} from "../../src/game/round.ts";
 import { createGame, type Game } from "../../src/game/state.ts";
 import { step } from "../../src/game/step.ts";
 
@@ -63,6 +70,19 @@ describe("the phases of a round", () => {
 
   it("do not start with a number of players that the rules don't know", () => {
     expect(() => startRound(LOBBY, 1, ["a"])).toThrow("2 to 4 players");
+  });
+
+  it("let somebody else go on with a player", () => {
+    const round = playing();
+    const before = structuredClone(round);
+    if (round.phase !== "playing") throw new Error("The round did not start");
+    const [a, b, c] = round.game.players;
+    expect(replacePlayer(round, "b", "new")).toEqual({
+      ...round,
+      game: { ...round.game, players: [a, { ...b, id: "new" }, c] },
+    });
+    expect(round).toEqual(before);
+    expect(replacePlayer(LOBBY, "b", "new")).toEqual(LOBBY);
   });
 
   it("leave the old round as it was", () => {

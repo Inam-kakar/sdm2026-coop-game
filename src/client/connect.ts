@@ -1,4 +1,5 @@
 import { Client, ErrorCode, type Room } from "@colyseus/sdk";
+import { FULL, RUNNING } from "../server/refusals.ts";
 import type { RoomState } from "../server/room-state.ts";
 
 export type GameConnection = Room<unknown, RoomState>;
@@ -26,17 +27,15 @@ export function joinRoom({ name, code }: Wish): Promise<GameConnection> {
     : client.create<RoomState>("lantern", { name });
 }
 
-/** The server answers with this number when somebody asks too often, and its text says so. */
-const TOO_MANY_REQUESTS = 429;
+/** These answers have a text for players: too many tries, a full room and a running round. */
+const WITH_REASON: readonly unknown[] = [429, FULL.code, RUNNING.code];
 
 /** Says in plain words why joining failed. */
 export function joinProblem(error: unknown, code: string | null): string {
-  if (error instanceof Error && "code" in error && error.code === TOO_MANY_REQUESTS) {
-    return error.message;
+  if (error instanceof Error && "code" in error) {
+    if (WITH_REASON.includes(error.code)) return error.message;
+    const noSuchRoom = error.code === ErrorCode.MATCHMAKE_INVALID_ROOM_ID;
+    if (code && noSuchRoom) return `There is no room with the code ${code}.`;
   }
-  // The server gives the same number for a room that is full and for one that does not exist.
-  const noSuchRoom =
-    error instanceof Error && "code" in error && error.code === ErrorCode.MATCHMAKE_INVALID_ROOM_ID;
-  if (code && noSuchRoom) return `There is no free place in a room with the code ${code}.`;
   return "The game server does not answer. Try again in a moment.";
 }

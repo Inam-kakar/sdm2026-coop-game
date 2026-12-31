@@ -1,12 +1,20 @@
 import { randomInt } from "node:crypto";
-import { type Client, CloseCode, ErrorCode, Room, ServerError } from "colyseus";
+import { type Client, CloseCode, Room, ServerError } from "colyseus";
 import { CONFIG } from "../game/config.ts";
-import { LOBBY, playRound, type Round, returnToLobby, startRound } from "../game/round.ts";
+import {
+  LOBBY,
+  playRound,
+  type Round,
+  replacePlayer,
+  returnToLobby,
+  startRound,
+} from "../game/round.ts";
 import type { Game } from "../game/state.ts";
 import type { Input } from "../game/step.ts";
 import { Bots } from "./bots.ts";
 import { roomCodes } from "./codes.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
+import { FULL, RUNNING } from "./refusals.ts";
 import { copyIsland, copyRound, copySeats, RoomState } from "./room-state.ts";
 import { Seats } from "./seats.ts";
 
@@ -14,7 +22,11 @@ const STEPS_PER_SECOND = 30;
 
 /** The lobby and the rounds of one team. It runs the rules and shows the result to the browsers. */
 export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
-  override maxClients = CONFIG.maxPlayers;
+  /**
+   * Colyseus locks a room with this many clients and then gives no useful reason. So it is more
+   * than there are seats, and onJoin refuses the others itself.
+   */
+  override maxClients = CONFIG.maxPlayers * 2;
   override state = new RoomState();
   /** No buffer, because only the newest input counts: it says which keys are down now. */
   override inputs = this.defineInput(PlayerInput, { bufferMaxSize: 0 });
@@ -51,13 +63,19 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     roomCodes.release(this.roomId);
   }
 
+  /** A person gets a free seat in the lobby, or else takes over from a bot, also during a round. */
   override onJoin({ sessionId }: Client, options?: { name?: unknown }) {
-    // The room is locked by now, but somebody can be on the way while the host starts.
-    if (this.#round.phase !== "lobby") {
-      throw new ServerError(ErrorCode.APPLICATION_ERROR, "The round has already started.");
+    if (this.#round.phase === "lobby" && !this.#seats.full) {
+      this.#seats.add(sessionId, options?.name);
+    } else {
+      const bot = this.#seats.replaceBot(sessionId, options?.name);
+      if (!bot) {
+        const { code, text } = this.#round.phase === "lobby" ? FULL : RUNNING;
+        throw new ServerError(code, text);
+      }
+      this.#round = replacePlayer(this.#round, bot, sessionId);
+      copyRound(this.#round, this.state);
     }
-    if (this.#seats.full) throw new ServerError(ErrorCode.APPLICATION_ERROR, "The room is full.");
-    this.#seats.add(sessionId, options?.name);
     copySeats(this.#seats, this.state);
   }
 
@@ -94,7 +112,6 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     if (this.#broken || !allowed || ids.length < CONFIG.minPlayers) return;
     this.#round = startRound(this.#round, this.nextSeed(), ids);
     this.#bots.forget();
-    this.lock();
     this.#showNewRound();
   }
 
@@ -104,7 +121,6 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     this.#round = returnToLobby(this.#round);
     this.#seats.freeGone();
     copySeats(this.#seats, this.state);
-    this.unlock();
     this.#showNewRound();
   }
 
