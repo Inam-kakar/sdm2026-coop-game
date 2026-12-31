@@ -1,6 +1,7 @@
 import type { Input } from "../input.ts";
 import type { Game } from "../state.ts";
 import { gather } from "./gather.ts";
+import { lead } from "./lead.ts";
 import { bringOil, oilRun } from "./oil.ts";
 import { type Walk, walkTo } from "./path.ts";
 
@@ -15,12 +16,13 @@ const REST: Input = { move: { x: 0, y: 0 }, act: false };
  */
 export function think(game: Game, id: string, memory: Memory): { input: Input; memory: Memory } {
   const player = game.players.find((each) => each.id === id);
-  if (!player || player.frozen || player.carries === "lantern") {
-    return { input: REST, memory: null };
-  }
+  if (!player || player.frozen) return { input: REST, memory: null };
 
   const run = oilRun(game);
-  const plan = bringOil(game, player, run) ?? gather(game, player, run?.player.id);
+  const plan =
+    player.carries === "lantern"
+      ? lead(game, player)
+      : (bringOil(game, player, run) ?? gather(game, player, run?.player.id));
   // A press counts only after the key was up, so the bot lets go of it for a step.
   const act = plan.press && !player.acting;
   if (!plan.goal) return { input: { ...REST, act }, memory: null };
