@@ -16,8 +16,14 @@ export function joinRoom(code: string | null): Promise<GameConnection> {
   return code ? client.joinById<RoomState>(code) : client.joinOrCreate<RoomState>("lantern");
 }
 
+/** The server answers with this number when somebody asks too often, and its text says so. */
+const TOO_MANY_REQUESTS = 429;
+
 /** Says in plain words why joining failed. */
 export function joinProblem(error: unknown, code: string | null): string {
+  if (error instanceof Error && "code" in error && error.code === TOO_MANY_REQUESTS) {
+    return error.message;
+  }
   // The server gives the same number for a room that is full and for one that does not exist.
   const noSuchRoom =
     error instanceof Error && "code" in error && error.code === ErrorCode.MATCHMAKE_INVALID_ROOM_ID;
