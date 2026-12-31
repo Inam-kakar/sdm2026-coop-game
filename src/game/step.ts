@@ -4,6 +4,7 @@ import { chillPlayers } from "./rules/chill-players.ts";
 import { endRound } from "./rules/end-round.ts";
 import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
+import { thawPlayers } from "./rules/thaw-players.ts";
 import { turnPlayers } from "./rules/turn-players.ts";
 import { useAction } from "./rules/use-action.ts";
 import type { Game } from "./state.ts";
@@ -23,6 +24,7 @@ const RULES: readonly Rule[] = [
   turnPlayers,
   movePlayers,
   chillPlayers,
+  thawPlayers, // After the cold, so a thawed gatherer has all the warmth that this gives.
   useAction, // After walking, so everybody reaches from where they stand now.
   endRound, // After everything that can win or lose the round.
   passTime, // The last one, so all other rules see the time from before the step.

@@ -13,6 +13,10 @@ export const CONFIG = {
   warmthSeconds: 6,
   /** How many seconds of warmth come back in one second in the light. */
   warmingSpeed: 2,
+  /** How long the carrier has to stand next to a frozen gatherer to thaw them. */
+  thawSeconds: 2,
+  /** The warmth after that, in seconds. Less than full, so they have to stay near the light. */
+  thawedWarmth: 3,
   /** The team loses when all gatherers are frozen together for this long. */
   allFrozenSeconds: 5,
   /** How long a full lantern burns. */
