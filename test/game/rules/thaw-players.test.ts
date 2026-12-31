@@ -74,6 +74,13 @@ describe("thawPlayers", () => {
     expect(playerOf(step(game, NOBODY, THAW), "b").frozen).toBe(true);
   });
 
+  it("needs a carrier who is not frozen", () => {
+    const game = gameWith(REACH / 2);
+    playerOf(game, "a").frozen = true;
+    const after = step(game, NOBODY, THAW);
+    expect(after.players.map(({ frozen }) => frozen)).toEqual([true, true, false]);
+  });
+
   it("does not touch the warmth of somebody who is not frozen", () => {
     const game = gameWith(REACH / 2);
     playerOf(game, "b").frozen = false;
