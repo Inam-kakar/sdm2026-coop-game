@@ -177,6 +177,8 @@ describe("bots in a room", () => {
   });
 
   it("give their player to a friend who joins a running round", async () => {
+    // The bot stands still, so its place can be compared.
+    vi.mocked(think).mockReturnValue({ input: STAND, memory: null });
     const host = await playWithBot();
     const bot = host.state.players.get("bot-1")?.toJSON();
     const friend: Browser = await colyseus.sdk.joinById<RoomState>(host.roomId, { name: "Bob" });
