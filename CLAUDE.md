@@ -15,7 +15,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
 | `evals/`                                                      | Tasks that measure an agent in this repository, their runner and the real results          |
 | `scripts/`                                                    | Helper scripts in Node, so they work on Windows and in CI                                  |
-| `.githooks/`                                                  | Git runs these before it saves a commit. `npm install` turns them on                       |
+| `.githooks/`                                                  | Git runs these before a commit and before a push. `npm install` turns them on              |
 | `scripts/commit-rules.mjs`                                    | The rules for commit messages and branch names                                             |
 | `scripts/board-rules.mjs`                                     | What an agent may do on the board                                                          |
 | `scripts/accepted-rules.mjs`                                  | When a pull request may be merged                                                          |
@@ -53,7 +53,7 @@ The skill `start-issue` does steps 1 and 2, and `open-pr` does steps 5 to 7. Use
 2. **Start.** Move the issue to In progress. Make one branch from `main`, named `<type>/<issue>-<short-description>`, for example `feat/12-room-codes`.
 3. **Build.** Do what the issue asks and nothing more. Write down other ideas as new issues.
 4. **Commit.** Use Conventional Commits, for example `feat: add room codes`. Put `Refs #12` on a line of its own. Keep the `Co-Authored-By:` trailer for the AI. The author is always the human, so check `git config user.name` and `git config user.email` before the first commit. A git hook refuses a wrong message, so read what it says and repair the message.
-5. **Check.** Run `npm run check`. Repair the cause of a failure.
+5. **Check.** Run `npm run check`. Repair the cause of a failure. A git hook runs it again before every push of a branch and stops the push when it fails.
 6. **Pull request.** One per issue, into `main`, with `Closes #12` and the template filled in. Say first what failed or was not tested.
 7. **Hand over.** Move the issue to QA, tell the human what to try, and stop.
 

@@ -35,6 +35,7 @@ git push -u origin <branch>
 ```
 
 - `git status` must show nothing. If it shows files, commit or remove them and repeat step 2.
+- A git hook runs the check again before the push, so give `git push` a time limit of 5 minutes. When it says "Nothing was pushed", do what it says and repeat step 2.
 - If `origin/main` has new commits, merge it into the branch and repeat step 2. Never rebase a branch that is already pushed.
 
 ## 4. Open the pull request
