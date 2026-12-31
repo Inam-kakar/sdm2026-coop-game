@@ -38,7 +38,11 @@ describe("the phases of a round", () => {
   });
 
   it("end in the step that has a result, and not before", () => {
-    const almost = playRound(playing(), NOBODY, CONFIG.roundSeconds - 1);
+    // All in one place, so the light keeps them warm and nobody freezes before the time is over.
+    const together = change(playing(), (game) => {
+      for (const player of game.players) player.position = { x: 10, y: 10 };
+    });
+    const almost = playRound(together, NOBODY, CONFIG.roundSeconds - 1);
     expect(almost).toMatchObject({ phase: "playing", game: { result: null } });
     expect(playRound(almost, NOBODY, 1)).toMatchObject({
       phase: "ended",

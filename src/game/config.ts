@@ -11,6 +11,8 @@ export const CONFIG = {
   reach: 1.5,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
+  /** How many seconds of warmth come back in one second in the light. */
+  warmingSpeed: 2,
   /** How long the carrier has to stand next to a frozen gatherer to thaw them. */
   thawSeconds: 2,
   /** The warmth after that, in seconds. Less than full, so they have to stay near the light. */
