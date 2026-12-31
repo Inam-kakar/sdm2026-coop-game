@@ -16,6 +16,8 @@ export interface Player {
   /** Where the player looks, always with length 1. */
   facing: Vector;
   carries: Item | null;
+  /** For how many seconds the carrier has been thawing this player. */
+  thaw: number;
   /** Seconds until the player freezes in the dark. */
   warmth: number;
   frozen: boolean;
@@ -54,6 +56,7 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
       position: startPlace(island, index),
       facing: { x: 0, y: 1 },
       carries: index === carrier ? "lantern" : null,
+      thaw: 0,
       warmth: CONFIG.warmthSeconds,
       frozen: false,
     })),
