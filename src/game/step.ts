@@ -1,4 +1,5 @@
 import type { Inputs } from "./input.ts";
+import { burnOil } from "./rules/burn-oil.ts";
 import { endRound } from "./rules/end-round.ts";
 import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
@@ -17,6 +18,7 @@ type Rule = (game: Game, inputs: Inputs, seconds: number) => void;
  * rules before it changed.
  */
 const RULES: readonly Rule[] = [
+  burnOil,
   turnPlayers,
   movePlayers,
   useAction, // After walking, so everybody reaches from where they stand now.
