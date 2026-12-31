@@ -19,6 +19,8 @@ export interface Player {
   /** Seconds until the player freezes in the dark. */
   warmth: number;
   frozen: boolean;
+  /** Was the action key down in the step before? A press counts only once, however long it is. */
+  acting: boolean;
 }
 
 /** How a round ended, for everybody together. */
@@ -38,6 +40,8 @@ export interface Game {
   island: Island;
   /** What lies on the ground. */
   things: Thing[];
+  /** The number for the id of the next thing that lands on the ground, so no id comes twice. */
+  nextThing: number;
   players: Player[];
   /** For how many seconds all gatherers have been frozen together. */
   frozenSeconds: number;
@@ -53,13 +57,15 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
   const random = createRandom(seed);
   const carrier = Math.floor(random() * playerIds.length);
   const island = createIsland(random);
+  const things = placeThings(island, shardsNeeded + CONFIG.extraShards, random);
   return {
     timeLeft: CONFIG.roundSeconds,
     oil: CONFIG.oilSeconds,
     shardsDelivered: 0,
     shardsNeeded,
     island,
-    things: placeThings(island, shardsNeeded + CONFIG.extraShards, random),
+    things,
+    nextThing: things.length + 1,
     players: playerIds.map((id, index) => ({
       id,
       position: startPlace(island, index),
@@ -67,6 +73,7 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
       carries: index === carrier ? "lantern" : null,
       warmth: CONFIG.warmthSeconds,
       frozen: false,
+      acting: false,
     })),
     frozenSeconds: 0,
     result: null,
