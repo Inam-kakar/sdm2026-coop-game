@@ -6,7 +6,12 @@ const LOG = new URL("../../board-log.jsonl", import.meta.url);
 const STATUSES = ["Backlog", "Ready to development", "In progress", "QA", "Accepted", "Done"];
 
 /**
- * @typedef {{ issueId: string, itemId: string | null, status: string | null }} Card
+ * @typedef {{
+ *   issueId: string,
+ *   itemId: string | null,
+ *   status: string | null,
+ *   changedAt?: string | null,
+ * }} Card
  * @typedef {{
  *   read: (issue: number) => Card,
  *   add: (issueId: string) => string,
@@ -68,7 +73,7 @@ function write(itemId, status) {
 
 /**
  * @param {number} pullRequest
- * @returns {{ body: string, branch: string }}
+ * @returns {any} it never returns
  */
 export function readPullRequest(pullRequest) {
   throw new Error(`There is no GitHub here, so there is no pull request ${pullRequest}`);

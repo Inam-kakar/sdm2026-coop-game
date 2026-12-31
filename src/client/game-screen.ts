@@ -2,9 +2,11 @@ import type { GameConnection } from "./connect.ts";
 import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
+import { createEndScreen } from "./end-screen.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
 import { createHud } from "./hud.ts";
 import { keepIsland } from "./island-keeper.ts";
+import { createLobbyScreen } from "./lobby-screen.ts";
 import type { Message } from "./message.ts";
 import { watchSentence } from "./sentence.ts";
 import { canvasSize, viewOn } from "./view.ts";
@@ -21,6 +23,8 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
   const hud = createHud(parent);
+  const lobby = createLobbyScreen(parent, room);
+  const end = createEndScreen(parent, room);
 
   /** The players at the place where they are on the screen now. */
   function movePlayers(seconds: number): ShownPlayer[] {
@@ -84,17 +88,15 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   }
 
   watchSentence(room, (sentence) => {
-    canvas.hidden = sentence !== "";
-    if (sentence) {
-      hud.hide();
-      message.show(sentence);
-    } else {
-      message.hide();
-    }
-  });
-  // The server ignores this when it is not the host or not the time to start.
-  window.addEventListener("keydown", ({ key }) => {
-    if (key === "Enter") room.send("start");
+    const phase = sentence ? "" : room.state.phase;
+    canvas.hidden = phase !== "playing";
+    if (canvas.hidden) hud.hide();
+    if (sentence) message.show(sentence);
+    else message.hide();
+    if (phase === "lobby") lobby.show();
+    else lobby.hide();
+    if (phase === "ended") end.show();
+    else end.hide();
   });
   requestAnimationFrame((time) => loop(context, time));
 }

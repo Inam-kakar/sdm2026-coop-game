@@ -41,3 +41,59 @@ export function requireAccepted({ body, branch }, readStatus) {
   }
   return issue;
 }
+
+/**
+ * What GitHub knows about the commits of a pull request.
+ * @typedef {object} History
+ * @property {string} head the newest commit
+ * @property {{ after: string, timestamp: string }[]} pushes what was pushed to the branch, and when
+ * @property {{
+ *   state: string,
+ *   submittedAt: string | null,
+ *   author: { login: string } | null,
+ *   commit: { oid: string } | null,
+ * }[]} reviews
+ * @property {string} human the only person whose review counts
+ */
+
+/**
+ * Throws when the newest commit came after the OK and no person looked at it since then.
+ * @param {History} history
+ * @param {unknown} acceptedAt when the issue was moved to Accepted
+ */
+export function requireSeen({ head, pushes, reviews, human }, acceptedAt) {
+  const accepted = readTime(acceptedAt, "when the issue was accepted");
+  const times = pushes
+    .filter((push) => push.after === head)
+    .map((push) => readTime(push.timestamp, "when the newest commit was pushed"));
+  if (times.length === 0) throw new Error("GitHub does not say when the newest commit was pushed");
+  const pushed = Math.max(...times);
+  if (accepted > pushed) return;
+
+  // An agent may not write a review, and a review belongs to the commit that the person looked at.
+  const seen = reviews.some(
+    ({ state, submittedAt, author, commit }) =>
+      (state === "COMMENTED" || state === "APPROVED") &&
+      author?.login === human &&
+      commit?.oid === head &&
+      readTime(submittedAt, "when the review was submitted") > pushed,
+  );
+  if (seen) return;
+  throw new Error(
+    `The commit ${head.slice(0, 7)} was pushed after the issue was accepted. ` +
+      "A person has to look at it and then submit a new review on the newest commit",
+  );
+}
+
+/**
+ * @param {unknown} time
+ * @param {string} what
+ */
+function readTime(time, what) {
+  if (typeof time !== "string" || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(time)) {
+    throw new Error(`GitHub does not say ${what}`);
+  }
+  const value = Date.parse(time);
+  if (Number.isNaN(value)) throw new Error(`GitHub does not say ${what}`);
+  return value;
+}
