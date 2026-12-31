@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { think } from "../../src/game/bots/bot.ts";
+import { type Memory, think } from "../../src/game/bots/bot.ts";
 import { CONFIG } from "../../src/game/config.ts";
 import type { Result } from "../../src/game/state.ts";
 import { step } from "../../src/game/step.ts";
@@ -111,7 +111,7 @@ describe("playing again in the same room", () => {
   it("keeps the bots, and they forget the old round", async () => {
     vi.mocked(think).mockImplementation((_game, _id, memory) => ({
       input: { move: { x: 0, y: 0 }, act: false },
-      memory: memory ?? { round: "old" },
+      memory: memory ?? ({ round: "old" } as unknown as Memory),
     }));
     const a: Browser = await colyseus.sdk.create<RoomState>("lantern");
     a.send("addBot");
