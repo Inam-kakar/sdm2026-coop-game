@@ -3,6 +3,7 @@ import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
+import { keepIsland } from "./island-keeper.ts";
 import type { Message } from "./message.ts";
 import { canvasSize, viewOn } from "./view.ts";
 
@@ -17,8 +18,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   parent.prepend(canvas);
 
   let ground = "";
-  let island: HTMLCanvasElement | null = null;
-  let islandScale = 0;
+  const islandFor = keepIsland(createIslandPicture);
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
   /** What is wrong with the connection, or "" when it is fine. */
@@ -64,7 +64,6 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     const { state } = room;
     if (state.ground !== ground) {
       ground = state.ground;
-      island = null;
       glides.clear();
     }
     const players = movePlayers(seconds);
@@ -75,10 +74,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     const { devicePixelRatio } = window;
     fitCanvas(devicePixelRatio);
     const view = viewOn(own.position, canvas);
-    if (!island || islandScale !== view.scale) {
-      islandScale = view.scale;
-      island = createIslandPicture(ground, islandScale);
-    }
+    const island = islandFor(ground, view.scale, time);
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
     draw(context, { island, lighthouse, players }, view, devicePixelRatio);
   }
