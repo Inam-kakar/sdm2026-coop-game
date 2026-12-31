@@ -1,4 +1,5 @@
 import type { Inputs } from "./input.ts";
+import { endRound } from "./rules/end-round.ts";
 import { movePlayers } from "./rules/move-players.ts";
 import { passTime } from "./rules/pass-time.ts";
 import { turnPlayers } from "./rules/turn-players.ts";
@@ -17,15 +18,20 @@ type Rule = (game: Game, inputs: Inputs, seconds: number) => void;
 const RULES: readonly Rule[] = [
   turnPlayers,
   movePlayers,
+  endRound, // After everything that can win or lose the round.
   passTime, // The last one, so all other rules see the time from before the step.
 ];
 
-/** Moves the game forward by some seconds. The old state stays as it was. */
+/**
+ * Moves the game forward by some seconds. The old state stays as it was. A round that has ended
+ * does not change any more.
+ */
 export function step(game: Game, inputs: Inputs, seconds: number): Game {
   if (!(seconds >= 0 && seconds < Number.POSITIVE_INFINITY)) {
     throw new Error(`Time can't move by ${seconds} seconds`);
   }
   const next = structuredClone(game);
+  if (next.result) return next;
   for (const rule of RULES) rule(next, inputs, seconds);
   return next;
 }
