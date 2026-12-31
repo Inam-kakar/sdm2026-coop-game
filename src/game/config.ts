@@ -11,6 +11,8 @@ export const CONFIG = {
   reach: 1.5,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
+  /** How many seconds of warmth come back in one second in the light. */
+  warmingSpeed: 2,
   /** The team loses when all gatherers are frozen together for this long. */
   allFrozenSeconds: 5,
   /** How long a full lantern burns. */

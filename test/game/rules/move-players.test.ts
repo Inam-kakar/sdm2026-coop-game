@@ -200,6 +200,8 @@ describe("on real islands", () => {
         const inputs = new Map(IDS.map((id) => [id, anyWay()]));
         const seconds = random() < 0.8 ? TICK : random() * 3;
         for (let count = 0; count < 5; count++) {
+          // This test is about walking, so nobody may freeze in the dark.
+          for (const player of game.players) player.warmth = CONFIG.warmthSeconds;
           game = step(game, inputs, seconds);
           const rooms = game.players.map(({ position }) => room(game, position));
           leastRoom = Math.min(leastRoom, ...rooms);
