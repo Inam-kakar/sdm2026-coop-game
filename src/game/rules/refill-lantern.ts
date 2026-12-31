@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.ts";
 import type { Inputs } from "../input.ts";
 import { distance, freePlace } from "../island.ts";
+import { carrierOf } from "../light.ts";
 import { createRandom } from "../random.ts";
 import type { Game } from "../state.ts";
 
@@ -10,7 +11,7 @@ export function refillLantern(game: Game, _inputs: Inputs, seconds: number) {
   game.newCans = waits.filter((wait) => wait > 0);
   for (let count = game.newCans.length; count < waits.length; count++) addCan(game);
 
-  const carrier = game.players.find((each) => each.carries === "lantern");
+  const carrier = carrierOf(game);
   if (!carrier) return;
   for (const player of game.players) {
     if (player.frozen || player.carries !== "oil") continue;

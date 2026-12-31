@@ -16,9 +16,20 @@ export interface Player {
   /** Where the player looks, always with length 1. */
   facing: Vector;
   carries: Item | null;
+  /** For how many seconds the carrier has been thawing this player. */
+  thaw: number;
   /** Seconds until the player freezes in the dark. */
   warmth: number;
   frozen: boolean;
+  /** Was the action key down in the step before? A press counts only once, however long it is. */
+  acting: boolean;
+}
+
+/** How a round ended, for everybody together. */
+export interface Result {
+  won: boolean;
+  /** Enough shards, no time left, or nobody left who can gather. */
+  reason: "shards" | "time" | "frozen";
 }
 
 /** Everything about a running round. It is plain data, so it can be copied and compared. */
@@ -38,6 +49,10 @@ export interface Game {
   /** Decides where the next new can appears. It changes with every can. */
   seed: number;
   players: Player[];
+  /** For how many seconds all gatherers have been frozen together. */
+  frozenSeconds: number;
+  /** Null while the round is running. */
+  result: Result | null;
 }
 
 /** The start of a round. The same seed and players always give the same round. */
@@ -64,9 +79,13 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
       position: startPlace(island, index),
       facing: { x: 0, y: 1 },
       carries: index === carrier ? "lantern" : null,
+      thaw: 0,
       warmth: CONFIG.warmthSeconds,
       frozen: false,
+      acting: false,
     })),
+    frozenSeconds: 0,
+    result: null,
   };
 }
 

@@ -11,8 +11,16 @@ export const CONFIG = {
   reach: 1.5,
   /** How long a gatherer can stay in the dark before they freeze. */
   warmthSeconds: 6,
+  /** How long the carrier has to stand next to a frozen gatherer to thaw them. */
+  thawSeconds: 2,
+  /** The warmth after that, in seconds. Less than full, so they have to stay near the light. */
+  thawedWarmth: 3,
+  /** The team loses when all gatherers are frozen together for this long. */
+  allFrozenSeconds: 5,
   /** How long a full lantern burns. */
   oilSeconds: 60,
+  /** How far the lantern shines. An empty one still glows, so the team can save the round. */
+  lightRadius: { empty: 1.5, full: 7 },
   /** Shards that have to reach the lighthouse, by number of players. */
   shardsToWin: { 2: 4, 3: 7, 4: 10 },
   /** Shards on the island that the round does not need, so nobody has to find the last one. */
