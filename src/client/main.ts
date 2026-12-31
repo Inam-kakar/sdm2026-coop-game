@@ -1,6 +1,19 @@
+import "./style.css";
+import { joinProblem, joinRoom, roomCode } from "./connect.ts";
+import { JOINING, startGameScreen } from "./game-screen.ts";
+import { createMessage } from "./message.ts";
+
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("index.html has no #app element");
 
-const title = document.createElement("h1");
-title.textContent = "Lantern";
-app.append(title);
+const message = createMessage(app);
+message.show(JOINING);
+
+const code = roomCode(window.location.search);
+joinRoom(code).then(
+  (room) => startGameScreen(app, room, message),
+  (error) => {
+    console.error(error);
+    message.show(joinProblem(error, code));
+  },
+);
