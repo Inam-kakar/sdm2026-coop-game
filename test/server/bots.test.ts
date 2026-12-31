@@ -102,7 +102,8 @@ describe("bots in a room", () => {
   it("fill the team, so one person can start", async () => {
     const host = await playWithBot();
     expect([...host.state.players.keys()]).toEqual([host.sessionId, "bot-1"]);
-    await eventually(() => expect(botInput()).toEqual(STAND));
+    // What it does depends on the island. The tests in test/game/bots check that.
+    await eventually(() => expect(botInput()).toBeDefined());
   });
 
   it("play with inputs that are cleaned like the ones of a person", async () => {

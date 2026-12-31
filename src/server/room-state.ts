@@ -1,6 +1,6 @@
 import { type SchemaType, schema, t } from "@colyseus/schema";
 import type { Thing } from "../game/island.ts";
-import { LOBBY } from "../game/round.ts";
+import { LOBBY, type Round } from "../game/round.ts";
 import type { Game, Player } from "../game/state.ts";
 import type { Seats } from "./seats.ts";
 
@@ -47,6 +47,13 @@ export const RoomState = schema({
   host: t.string().default(""),
   /** The team, also in the lobby. See Seat in src/server/seats.ts for the key. */
   seats: t.map(SeatState),
+  /** How the round ended: the reason is "shards", "time" or "frozen". It is "" before the end. */
+  won: t.boolean().default(false),
+  reason: t.string().default(""),
+  /** Numbers of the whole team for the end screen, 0 before the end. See Stats in src/game/round.ts. */
+  seconds: t.number().default(0),
+  freezes: t.number().default(0),
+  rescues: t.number().default(0),
   timeLeft: t.number().default(0),
   oil: t.number().default(0),
   shardsDelivered: t.number().default(0),
@@ -86,6 +93,18 @@ export function copySeats({ list, host }: Seats, state: RoomState) {
     copy.bot = bot;
     if (!state.seats.has(key)) state.seats.set(key, copy);
   }
+}
+
+/** Copies the phase and the game. The numbers for the end screen come only at the end. */
+export function copyRound(round: Round, state: RoomState) {
+  const end = round.phase === "ended" ? round : null;
+  state.phase = round.phase;
+  state.won = end?.game.result?.won ?? false;
+  state.reason = end?.game.result?.reason ?? "";
+  state.seconds = end?.stats.seconds ?? 0;
+  state.freezes = end?.stats.freezes ?? 0;
+  state.rescues = end?.stats.rescues ?? 0;
+  copyGame(round.phase === "lobby" ? null : round.game, state);
 }
 
 /** Copies everything that a step can change. In the lobby there is no game. */

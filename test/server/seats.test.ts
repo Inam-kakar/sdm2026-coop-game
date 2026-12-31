@@ -63,6 +63,8 @@ describe("the seats", () => {
     const seats = seatsOf("a", "b");
     seats.leave("a");
     expect(seats.list.map(({ key }) => key)).toEqual(["a", "b"]);
+    seats.freeGone();
+    expect(seats.list.map(({ key }) => key)).toEqual(["b"]);
   });
 
   it("have no host while nobody is here, because a bot can't be one", () => {
