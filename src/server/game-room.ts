@@ -4,6 +4,7 @@ import { CONFIG } from "../game/config.ts";
 import { LOBBY, playRound, type Round, startRound } from "../game/round.ts";
 import type { Game } from "../game/state.ts";
 import type { Input } from "../game/step.ts";
+import { Bots } from "./bots.ts";
 import { roomCodes } from "./codes.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
 import { copyGame, copyIsland, copySeats, RoomState } from "./room-state.ts";
@@ -27,11 +28,15 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   /** What a browser can ask for. A message with another name ends its connection. */
   override messages = {
     start: ({ sessionId }: Client) => this.#start(sessionId),
+    addBot: ({ sessionId }: Client) => this.#changeBots(sessionId, () => this.#seats.addBot()),
+    removeBot: ({ sessionId }: Client, key: unknown) =>
+      this.#changeBots(sessionId, () => this.#seats.removeBot(key)),
   };
 
   /** The real round and the real seats. The state above is only a copy of them. */
   #round: Round = LOBBY;
   readonly #seats = new Seats();
+  readonly #bots = new Bots();
   #broken = false;
 
   override onCreate() {
@@ -50,6 +55,7 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     if (this.#round.phase !== "lobby") {
       throw new ServerError(ErrorCode.APPLICATION_ERROR, "The round has already started.");
     }
+    if (this.#seats.full) throw new ServerError(ErrorCode.APPLICATION_ERROR, "The room is full.");
     this.#seats.add(sessionId, options?.name);
     copySeats(this.#seats, this.state);
   }
@@ -86,14 +92,22 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     const allowed = this.#round.phase === "lobby" && sessionId === this.#seats.host;
     if (this.#broken || !allowed || ids.length < CONFIG.minPlayers) return;
     this.#round = startRound(this.#round, this.nextSeed(), ids);
+    this.#bots.forget();
     this.lock();
     copyIsland(this.#game, this.state);
     this.#showRound();
   }
 
+  /** Only the host adds and removes bots, and only in the lobby. */
+  #changeBots(sessionId: string, change: () => void) {
+    if (this.#round.phase !== "lobby" || sessionId !== this.#seats.host) return;
+    change();
+    copySeats(this.#seats, this.state);
+  }
+
   #moveGame(seconds: number) {
     if (this.#broken || this.#round.phase !== "playing") return;
-    this.#round = playRound(this.#round, this.#readInputs(), seconds);
+    this.#round = playRound(this.#round, this.#readInputs(this.#round.game), seconds);
     this.#showRound();
   }
 
@@ -107,9 +121,10 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     return this.#round.phase === "lobby" ? null : this.#round.game;
   }
 
-  /** The newest input of every client, under the session id that the server gave it. */
-  #readInputs(): Map<string, Input> {
-    const inputs = new Map<string, Input>();
+  /** The newest input of every client, under the session id that the server gave it, and the bots. */
+  #readInputs(game: Game): Map<string, Input> {
+    const bots = this.#seats.list.filter(({ bot }) => bot).map(({ key }) => key);
+    const inputs = new Map(this.#bots.inputs(game, bots));
     for (const { sessionId } of this.clients) {
       const input = this.inputs.get(sessionId).latest;
       if (input) inputs.set(sessionId, toInput(input));

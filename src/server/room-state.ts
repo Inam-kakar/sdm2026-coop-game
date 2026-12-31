@@ -45,7 +45,7 @@ export const RoomState = schema({
   phase: t.string().default(LOBBY.phase),
   /** The key of the seat that starts the round. */
   host: t.string().default(""),
-  /** The team, also in the lobby. For a person the key is the session id. */
+  /** The team, also in the lobby. See Seat in src/server/seats.ts for the key. */
   seats: t.map(SeatState),
   timeLeft: t.number().default(0),
   oil: t.number().default(0),
@@ -79,11 +79,11 @@ export function copySeats({ list, host }: Seats, state: RoomState) {
   for (const key of [...state.seats.keys()]) {
     if (!keys.has(key)) state.seats.delete(key);
   }
-  for (const [index, { key, name }] of list.entries()) {
+  for (const [index, { key, name, bot }] of list.entries()) {
     const copy = state.seats.get(key) ?? new SeatState();
     copy.number = index + 1;
     copy.name = name || `Player ${copy.number}`;
-    copy.bot = false;
+    copy.bot = bot;
     if (!state.seats.has(key)) state.seats.set(key, copy);
   }
 }

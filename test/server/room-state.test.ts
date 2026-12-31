@@ -87,6 +87,7 @@ describe("copySeats", () => {
     const seats = new Seats();
     seats.add("a", "Ada");
     seats.add("b", "");
+    seats.addBot();
     const state = new RoomState();
     copySeats(seats, state);
     expect(state.toJSON()).toEqual({
@@ -95,6 +96,7 @@ describe("copySeats", () => {
       seats: {
         a: { number: 1, name: "Ada", bot: false },
         b: { number: 2, name: "Player 2", bot: false },
+        "bot-1": { number: 3, name: "Bot 1", bot: true },
       },
     });
   });
