@@ -47,4 +47,12 @@ export const CONFIG = {
   rockShare: 0.14,
   /** The biggest group of rocks. Many groups are smaller, and some are a single rock. */
   rockGroup: 14,
+  bots: {
+    /** A way around rocks is about this much longer than a straight line. */
+    detour: 1.4,
+    /** The warmth that a bot keeps for bad luck when it goes into the dark, in seconds. */
+    spareWarmth: 1,
+    /** A bot without a job stays this near to the carrier, as a part of the light. */
+    followShare: 0.5,
+  },
 } as const;

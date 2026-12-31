@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { think } from "../../src/game/bots/bot.ts";
+import { type Memory, think } from "../../src/game/bots/bot.ts";
 import { CONFIG } from "../../src/game/config.ts";
 import { step } from "../../src/game/step.ts";
 import type { GameRoom } from "../../src/server/game-room.ts";
@@ -145,7 +145,10 @@ describe("bots in a room", () => {
   it("remember things from one step to the next, each for itself", async () => {
     vi.mocked(think).mockImplementation((_game, id, memory) => ({
       input: STAND,
-      memory: { id, steps: ((memory as { steps: number } | null)?.steps ?? 0) + 1 },
+      memory: {
+        id,
+        steps: ((memory as unknown as { steps: number } | null)?.steps ?? 0) + 1,
+      } as unknown as Memory,
     }));
     const host = await open();
     host.send("addBot");
