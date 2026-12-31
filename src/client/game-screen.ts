@@ -1,3 +1,4 @@
+import { CONFIG } from "../game/config.ts";
 import type { GameConnection } from "./connect.ts";
 import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
@@ -15,7 +16,6 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   if (!context) throw new Error("This browser can't draw on a canvas");
   parent.prepend(canvas);
 
-  const waiting = `Waiting for a second player. Send a friend the code ${room.roomId} or the address of this page.`;
   let ground = "";
   let island: HTMLCanvasElement | null = null;
   let islandScale = 0;
@@ -56,6 +56,14 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     message.show(sentence);
   }
 
+  /** Until the lobby has a screen of its own. */
+  function lobbyText(): string {
+    const { seats, host } = room.state;
+    const here = `Players here: ${seats.size} of ${CONFIG.maxPlayers}. Friends join with the code ${room.roomId}.`;
+    if (host !== room.sessionId) return `${here} Wait until the host starts the round.`;
+    return `${here} Press Enter to start with at least ${CONFIG.minPlayers} players.`;
+  }
+
   function showPicture(context: CanvasRenderingContext2D, time: number) {
     const seconds = (time - lastTime) / 1000;
     lastTime = time;
@@ -69,7 +77,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     }
     const players = movePlayers(seconds);
     const own = players.find((player) => player.own);
-    if (!state.playing || !own) return showSentence(waiting);
+    if (state.phase === "lobby" || !own) return showSentence(lobbyText());
     canvas.hidden = false;
     message.hide();
     const { devicePixelRatio } = window;
@@ -88,6 +96,10 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     requestAnimationFrame((next) => loop(context, next));
   }
 
+  // The server ignores this when it is not the host or not the time to start.
+  window.addEventListener("keydown", ({ key }) => {
+    if (key === "Enter") room.send("start");
+  });
   // The first state comes a moment after joining.
   room.onStateChange.once(() => {
     trouble = "";

@@ -50,6 +50,7 @@ describe("the things on the ground", () => {
     vi.mocked(step).mockClear();
     const a: Browser = await colyseus.sdk.create<RoomState>("lantern");
     const b: Browser = await colyseus.sdk.joinById<RoomState>(a.roomId);
+    a.send("start");
     for (const { state } of [a, b]) await eventually(() => expect(state.players.size).toBe(2));
     // The players can arrive before the first step of the round.
     await eventually(() => expect(step).toHaveBeenCalled());

@@ -1,6 +1,8 @@
 import { type SchemaType, schema, t } from "@colyseus/schema";
 import type { Thing } from "../game/island.ts";
+import { LOBBY } from "../game/round.ts";
 import type { Game, Player } from "../game/state.ts";
+import type { Seats } from "./seats.ts";
 
 /** What the browsers see of one player. */
 const PlayerState = schema({
@@ -25,18 +27,31 @@ const ThingState = schema({
   y: t.number(),
 });
 
+/** What the browsers see of one place in the team. */
+const SeatState = schema({
+  /** 1 to 4. The player of the round has the same number. */
+  number: t.uint8(),
+  name: t.string(),
+  /** Does the computer play here? */
+  bot: t.boolean(),
+});
+
 /**
  * What the browsers see of the room. It is only a copy of the game and holds no rules.
  * Nothing on the server reads it back.
  */
 export const RoomState = schema({
-  /** False while the room waits for more players. The numbers below are then 0. */
-  playing: t.boolean().default(false),
+  /** "lobby", "playing" or "ended". In the lobby there is no round, so its numbers are 0. */
+  phase: t.string().default(LOBBY.phase),
+  /** The key of the seat that starts the round. */
+  host: t.string().default(""),
+  /** The team, also in the lobby. For a person the key is the session id. */
+  seats: t.map(SeatState),
   timeLeft: t.number().default(0),
   oil: t.number().default(0),
   shardsDelivered: t.number().default(0),
   shardsNeeded: t.number().default(0),
-  /** The rows of the map, one line for each. See Island in src/game/island.ts. Empty while the room waits. */
+  /** The rows of the map, one line for each. See Island in src/game/island.ts. Empty in the lobby. */
   ground: t.string().default(""),
   lighthouseX: t.number().default(0),
   lighthouseY: t.number().default(0),
@@ -57,9 +72,24 @@ export function copyIsland(game: Game | null, state: RoomState) {
   state.lighthouseY = game?.island.lighthouse.y ?? 0;
 }
 
-/** Copies everything that a step can change. Without a game the room is waiting. */
+/** Copies the team. A player without a name gets one from the number of the seat. */
+export function copySeats({ list, host }: Seats, state: RoomState) {
+  state.host = host;
+  const keys = new Set(list.map(({ key }) => key));
+  for (const key of [...state.seats.keys()]) {
+    if (!keys.has(key)) state.seats.delete(key);
+  }
+  for (const [index, { key, name }] of list.entries()) {
+    const copy = state.seats.get(key) ?? new SeatState();
+    copy.number = index + 1;
+    copy.name = name || `Player ${copy.number}`;
+    copy.bot = false;
+    if (!state.seats.has(key)) state.seats.set(key, copy);
+  }
+}
+
+/** Copies everything that a step can change. In the lobby there is no game. */
 export function copyGame(game: Game | null, state: RoomState) {
-  state.playing = game !== null;
   state.timeLeft = game?.timeLeft ?? 0;
   state.oil = game?.oil ?? 0;
   state.shardsDelivered = game?.shardsDelivered ?? 0;
