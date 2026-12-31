@@ -5,6 +5,7 @@ import { CONFIG } from "../../src/game/config.ts";
 import { CODE_COUNT, RoomCodes, roomCodes } from "../../src/server/codes.ts";
 import { GameRoom } from "../../src/server/game-room.ts";
 import { server } from "../../src/server/index.ts";
+import { FULL } from "../../src/server/refusals.ts";
 import { freePort } from "./free-port.ts";
 
 /** What Colyseus calls a room before it gets a code. */
@@ -187,7 +188,7 @@ describe("a room with a code", () => {
   it("refuses a player when the room is full", async () => {
     const { roomId } = await create();
     for (let count = 1; count < CONFIG.maxPlayers; count++) await join(roomId);
-    await expect(join(roomId)).rejects.toThrow("locked");
+    await expect(join(roomId)).rejects.toThrow(FULL.text);
     expect(colyseus.getRoomById(roomId).clients.length).toBe(CONFIG.maxPlayers);
   });
 });

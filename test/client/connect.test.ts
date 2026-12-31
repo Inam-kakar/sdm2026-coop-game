@@ -3,6 +3,7 @@ import { ColyseusTestServer } from "@colyseus/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { joinProblem, joinRoom, roomCode } from "../../src/client/connect.ts";
 import { server } from "../../src/server/index.ts";
+import { FULL, RUNNING } from "../../src/server/refusals.ts";
 import { freePort } from "../server/free-port.ts";
 
 describe("roomCode", () => {
@@ -27,10 +28,12 @@ describe("joinProblem", () => {
   const noSuchRoom = new MatchMakeError('room "ABCD" not found', 522);
   const NO_ANSWER = "The game server does not answer. Try again in a moment.";
 
-  it("names the code when its room does not exist or is full", () => {
-    expect(joinProblem(noSuchRoom, "ABCD")).toBe(
-      "There is no free place in a room with the code ABCD.",
-    );
+  it("names the code when its room does not exist", () => {
+    expect(joinProblem(noSuchRoom, "ABCD")).toBe("There is no room with the code ABCD.");
+  });
+
+  it.each([FULL, RUNNING])("shows the reason of the room: $text", ({ code, text }) => {
+    expect(joinProblem(new MatchMakeError(text, code), "ABCD")).toBe(text);
   });
 
   it("shows the reason of the server when somebody asked too often", () => {

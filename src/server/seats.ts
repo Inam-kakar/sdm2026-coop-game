@@ -41,6 +41,15 @@ export class Seats {
     this.#seats.push({ key: `bot-${number}`, name: `Bot ${number}`, bot: true });
   }
 
+  /** Gives the seat of the newest bot to a person. Returns the key of that bot, or null without one. */
+  replaceBot(key: string, name: unknown): string | null {
+    const index = this.#seats.findLastIndex(({ bot }) => bot);
+    const old = this.#seats[index];
+    if (!old) return null;
+    this.#seats[index] = { key, name: cleanName(name), bot: false };
+    return old.key;
+  }
+
   /** Takes this bot away. A key of a person changes nothing, so nobody can be thrown out. */
   removeBot(key: unknown) {
     this.#seats = this.#seats.filter((seat) => !(seat.bot && seat.key === key));
