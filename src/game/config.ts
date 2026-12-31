@@ -56,5 +56,9 @@ export const CONFIG = {
     spareWarmth: 1,
     /** A bot without a job stays this near to the carrier, as a part of the light. */
     followShare: 0.5,
+    /** From this much oil on, in seconds, one bot fetches a can. */
+    lowOil: 30,
+    /** From this much on, a bot even leaves its shard behind for it. */
+    urgentOil: 12,
   },
 } as const;

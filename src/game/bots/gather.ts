@@ -11,15 +11,18 @@ export interface Plan {
   press: boolean;
 }
 
-/** Fetches shards and brings them to the lighthouse. Stays in the light when that is not safe. */
-export function gather(game: Game, player: Player): Plan {
+/**
+ * Fetches shards and brings them to the lighthouse. Stays in the light when that is not safe.
+ * The one who fetches oil gets no shard, so another bot can have it.
+ */
+export function gather(game: Game, player: Player, fetchesOil?: string): Plan {
   if (player.carries === "shard") {
     const { lighthouse } = game.island;
     return isSafeTrip(game, player, lighthouse)
       ? { goal: lighthouse, press: false }
       : stayInLight(game, player);
   }
-  const shard = shardFor(game, player);
+  const shard = shardFor(game, player, fetchesOil);
   return shard ? fetchThing(game, player, shard) : stayInLight(game, player);
 }
 
@@ -28,8 +31,10 @@ export function fetchThing(game: Game, player: Player, thing: Thing): Plan {
   return { goal: thing.position, press: isInHand(game, player, thing) };
 }
 
-function shardFor(game: Game, player: Player): Thing | undefined {
-  const free = game.players.filter(({ carries, frozen }) => carries === null && !frozen);
+function shardFor(game: Game, player: Player, fetchesOil?: string): Thing | undefined {
+  const free = game.players.filter(
+    ({ id, carries, frozen }) => id !== fetchesOil && carries === null && !frozen,
+  );
   const shards = game.things.filter(({ kind }) => kind === "shard");
   return shareOut(game, free, shards).get(player.id);
 }
