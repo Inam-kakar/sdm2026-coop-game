@@ -1,4 +1,5 @@
 import { type SchemaType, schema, t } from "@colyseus/schema";
+import type { Thing } from "../game/island.ts";
 import type { Game, Player } from "../game/state.ts";
 
 /** What the browsers see of one player. */
@@ -15,6 +16,14 @@ const PlayerState = schema({
   frozen: t.boolean(),
 });
 type PlayerState = SchemaType<typeof PlayerState>;
+
+/** What the browsers see of one shard or oil can on the ground. */
+const ThingState = schema({
+  /** "shard" or "oil". */
+  kind: t.string(),
+  x: t.number(),
+  y: t.number(),
+});
 
 /**
  * What the browsers see of the room. It is only a copy of the game and holds no rules.
@@ -33,6 +42,8 @@ export const RoomState = schema({
   lighthouseY: t.number().default(0),
   /** The players of the round by session id, so a browser finds its own player. */
   players: t.map(PlayerState),
+  /** What lies on the ground, by the id of the thing. */
+  things: t.map(ThingState),
 });
 export type RoomState = SchemaType<typeof RoomState>;
 
@@ -65,6 +76,22 @@ export function copyGame(game: Game | null, state: RoomState) {
     copyPlayer(player, copy);
     // The copy needs all its values before the browsers hear of it.
     if (!state.players.has(player.id)) state.players.set(player.id, copy);
+  }
+  copyThings(game?.things ?? [], state);
+}
+
+/** Colyseus sends only values that are new, so things that stay where they are cost nothing. */
+function copyThings(things: readonly Thing[], state: RoomState) {
+  const ids = new Set(things.map(({ id }) => id));
+  for (const id of [...state.things.keys()]) {
+    if (!ids.has(id)) state.things.delete(id);
+  }
+  for (const { id, kind, position } of things) {
+    const copy = state.things.get(id) ?? new ThingState();
+    copy.kind = kind;
+    copy.x = position.x;
+    copy.y = position.y;
+    if (!state.things.has(id)) state.things.set(id, copy);
   }
 }
 
