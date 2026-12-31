@@ -15,6 +15,8 @@ export const CONFIG = {
   thawSeconds: 2,
   /** The warmth after that, in seconds. Less than full, so they have to stay near the light. */
   thawedWarmth: 3,
+  /** The team loses when all gatherers are frozen together for this long. */
+  allFrozenSeconds: 5,
   /** How long a full lantern burns. */
   oilSeconds: 60,
   /** Shards that have to reach the lighthouse, by number of players. */
