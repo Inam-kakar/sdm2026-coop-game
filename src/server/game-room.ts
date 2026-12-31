@@ -1,15 +1,17 @@
 import { randomInt } from "node:crypto";
-import { CloseCode, Room } from "colyseus";
+import { type Client, CloseCode, ErrorCode, Room, ServerError } from "colyseus";
 import { CONFIG } from "../game/config.ts";
-import { createGame, type Game } from "../game/state.ts";
-import { type Input, step } from "../game/step.ts";
+import { LOBBY, playRound, type Round, startRound } from "../game/round.ts";
+import type { Game } from "../game/state.ts";
+import type { Input } from "../game/step.ts";
 import { roomCodes } from "./codes.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
-import { copyGame, copyIsland, RoomState } from "./room-state.ts";
+import { copyGame, copyIsland, copySeats, RoomState } from "./room-state.ts";
+import { Seats } from "./seats.ts";
 
 const STEPS_PER_SECOND = 30;
 
-/** Runs the rules for up to four players and shows the result to their browsers. */
+/** The lobby and the rounds of one team. It runs the rules and shows the result to the browsers. */
 export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   override maxClients = CONFIG.maxPlayers;
   override state = new RoomState();
@@ -22,8 +24,14 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
    */
   override maxMessagesPerSecond = 600;
 
-  /** The real game. The state above is only a copy of it. Null while the room waits. */
-  #game: Game | null = null;
+  /** What a browser can ask for. A message with another name ends its connection. */
+  override messages = {
+    start: ({ sessionId }: Client) => this.#start(sessionId),
+  };
+
+  /** The real round and the real seats. The state above is only a copy of them. */
+  #round: Round = LOBBY;
+  readonly #seats = new Seats();
   #broken = false;
 
   override onCreate() {
@@ -37,12 +45,20 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     roomCodes.release(this.roomId);
   }
 
-  override onJoin() {
-    this.#startRound();
+  override onJoin({ sessionId }: Client, options?: { name?: unknown }) {
+    // The room is locked by now, but somebody can be on the way while the host starts.
+    if (this.#round.phase !== "lobby") {
+      throw new ServerError(ErrorCode.APPLICATION_ERROR, "The round has already started.");
+    }
+    this.#seats.add(sessionId, options?.name);
+    copySeats(this.#seats, this.state);
   }
 
-  override onLeave() {
-    this.#startRound();
+  /** During a round the player stays on the island and stands still. */
+  override onLeave({ sessionId }: Client) {
+    if (this.#round.phase === "lobby") this.#seats.remove(sessionId);
+    else this.#seats.leave(sessionId);
+    copySeats(this.#seats, this.state);
   }
 
   /**
@@ -50,10 +66,11 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
    * Nobody knows if the game is still right after an error, so the room closes.
    */
   override onUncaughtException(error: Error, method: string) {
+    // The room refused somebody on purpose, and Colyseus tells them. Nothing is broken.
+    if (error.cause instanceof ServerError) return;
     console.error(`Room ${this.roomId} closes after an error in ${method}:`, error);
     if (this.#broken) return;
     this.#broken = true;
-    this.#game = null;
     // A room that fails in onCreate never opened, and Colyseus throws it away itself.
     if (method !== "onCreate") this.disconnect(CloseCode.WITH_ERROR);
   }
@@ -63,22 +80,31 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
     return randomInt(2 ** 32);
   }
 
-  /**
-   * There is no lobby yet, so the rule is simple: whenever somebody joins or leaves, a new round
-   * starts with everybody in the room. With too few players the room waits.
-   */
-  #startRound() {
-    if (this.#broken) return;
-    const ids = this.clients.map(({ sessionId }) => sessionId);
-    this.#game = ids.length < CONFIG.minPlayers ? null : createGame(this.nextSeed(), ids);
+  /** Starts the round when the host asks and the team is big enough. Everything else is ignored. */
+  #start(sessionId: string) {
+    const ids = this.#seats.list.map(({ key }) => key);
+    const allowed = this.#round.phase === "lobby" && sessionId === this.#seats.host;
+    if (this.#broken || !allowed || ids.length < CONFIG.minPlayers) return;
+    this.#round = startRound(this.#round, this.nextSeed(), ids);
+    this.lock();
     copyIsland(this.#game, this.state);
-    copyGame(this.#game, this.state);
+    this.#showRound();
   }
 
   #moveGame(seconds: number) {
-    if (!this.#game) return;
-    this.#game = step(this.#game, this.#readInputs(), seconds);
+    if (this.#broken || this.#round.phase !== "playing") return;
+    this.#round = playRound(this.#round, this.#readInputs(), seconds);
+    this.#showRound();
+  }
+
+  #showRound() {
+    this.state.phase = this.#round.phase;
     copyGame(this.#game, this.state);
+  }
+
+  /** The game of the round, or null in the lobby. */
+  get #game(): Game | null {
+    return this.#round.phase === "lobby" ? null : this.#round.game;
   }
 
   /** The newest input of every client, under the session id that the server gave it. */

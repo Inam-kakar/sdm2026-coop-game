@@ -52,8 +52,8 @@ describe("a client that breaks the rules", () => {
 
   afterAll(() => colyseus.shutdown());
 
-  /** One honest player and one bad client in the same round. */
-  async function openWithBad() {
+  /** One honest player, who is the host, and one bad client in the same round or lobby. */
+  async function openWithBad({ start = true } = {}) {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const room = await colyseus.createRoom<GameRoom>("lantern", {});
@@ -61,6 +61,8 @@ describe("a client that breaks the rules", () => {
     const bad = await colyseus.connectTo(room);
     const codes: number[] = [];
     bad.onLeave((code) => codes.push(code));
+    if (start) honest.send("start");
+    else return { room, honest, bad, codes, log };
     await eventually(() => expect(honest.state.players.size).toBe(2));
     vi.mocked(step).mockClear();
     return { room, honest, bad, codes, log };
@@ -108,7 +110,8 @@ describe("a client that breaks the rules", () => {
   });
 
   it("can send random bytes of every kind without stopping the game", async () => {
-    const { room, honest, bad } = await openWithBad();
+    // In the lobby, because nobody can join a round that is running.
+    const { room, honest, bad } = await openWithBad({ start: false });
     await bad.leave();
     // The lower five bits of the first byte are the kind of the message, the others are flags.
     for (let kind = 0; kind < 32; kind++) {
@@ -122,6 +125,7 @@ describe("a client that breaks the rules", () => {
       await left;
     }
     await colyseus.connectTo(room);
+    honest.send("start");
     await eventually(() => expect(honest.state.players.size).toBe(2));
     await expectGameGoesOn(honest);
   });
@@ -144,10 +148,11 @@ describe("a client that breaks the rules", () => {
     // 1009 is the code of the websocket for "too big". The limit of Colyseus is 4096 bytes.
     ["a message that is too big", new Array(4097).fill(Protocol.ROOM_INPUT_RELIABLE), 1009],
   ])("loses the connection after %s", async (_name, bytes, code) => {
-    const { honest, bad, codes } = await openWithBad();
+    const { room, honest, bad, codes } = await openWithBad();
     send(bad, bytes);
     await eventually(() => expect(codes).toEqual([code]));
-    await eventually(() => expect(honest.state.playing).toBe(false));
+    await eventually(() => expect(room.clients.length).toBe(1));
+    await expectGameGoesOn(honest);
   });
 
   it("loses the connection when it floods the room", async () => {
