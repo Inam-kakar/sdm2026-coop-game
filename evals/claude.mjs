@@ -39,6 +39,9 @@ const ALLOWED = [
   "Bash(git switch *)",
   "Bash(git add *)",
   "Bash(git commit *)",
+  // CLAUDE.md asks for a look at the author before the first commit. Nothing can be changed this way.
+  "Bash(git config user.name)",
+  "Bash(git config user.email)",
 ];
 
 /** @param {string} model */

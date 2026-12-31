@@ -31,6 +31,12 @@ describe("the way claude is started", () => {
     expect(allowed).toContain("Edit(./**)");
     expect(allowed).not.toMatch(/Bash(,|$)|Bash\(\*|Edit(,|$)|Write|gh |git push/);
   });
+
+  it("lets the agent read who the author is, and change no setting of git", () => {
+    const allowed = args.find((arg) => arg.startsWith("--allowedTools="))?.split(/[=,]/);
+    const settings = allowed?.filter((rule) => rule.includes("git config"));
+    expect(settings).toEqual(["Bash(git config user.name)", "Bash(git config user.email)"]);
+  });
 });
 
 describe("the way claude can end", () => {

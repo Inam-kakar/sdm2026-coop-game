@@ -104,6 +104,7 @@ An issue is ready for QA when all of this is true:
 
 - No token, password or personal number goes into the code, an issue, a pull request or a log. Secrets live only in the settings of GitHub or the host.
 - When the job `security` fails, **repair the cause**: update or replace the package, or remove the secret and tell the human to make a new one. If a finding is really harmless, write the reason in the pull request and let the human decide.
+- When the secret is already in the history of `main`, the job stays red after you removed it. Say that plainly. The old secret must be made worthless first, and only the human can do that. Then the human decides about the history. Never rewrite it yourself, and never add an exception.
 - Never silence it. That means no lower audit level, no ignore list, no removed step and no `continue-on-error`.
 - Never use `--no-verify`, never force push and never push to `main`.
 - The guard in `.claude/hooks/` blocks these commands, and merging, reviewing and commenting too. It also blocks changing a ruleset, a secret or the visibility of the repository, deleting the repository, changed commit dates, and every command, file tool or search that names a `.env` file, also with a wildcard like `.en*`. When it blocks you, do what its message says. Never look for a way around it, and never change it to get your own work through.
