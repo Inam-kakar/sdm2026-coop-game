@@ -19,6 +19,8 @@ export const CONFIG = {
   thawedWarmth: 3,
   /** The team loses when all gatherers are frozen together for this long. */
   allFrozenSeconds: 5,
+  /** How long the lantern stays with its new carrier before it can be handed over again. */
+  handOverWait: 1,
   /** How long a full lantern burns. */
   oilSeconds: 60,
   /** How far the lantern shines. An empty one still glows, so the team can save the round. */

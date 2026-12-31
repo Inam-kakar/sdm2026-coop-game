@@ -49,6 +49,8 @@ export interface Game {
   /** Decides where the next new can appears. It changes with every can. */
   seed: number;
   players: Player[];
+  /** Seconds until the lantern can be handed over again. */
+  handOverWait: number;
   /** For how many seconds all gatherers have been frozen together. */
   frozenSeconds: number;
   /** Null while the round is running. */
@@ -84,6 +86,7 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
       frozen: false,
       acting: false,
     })),
+    handOverWait: 0,
     frozenSeconds: 0,
     result: null,
   };

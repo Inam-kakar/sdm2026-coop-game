@@ -91,7 +91,10 @@ describe("picking up", () => {
   });
 
   it("the carrier can't pick anything up and keeps the lantern", () => {
-    const after = press(gameWith([thing("one", "shard", 0)], "lantern"), "a");
+    const game = gameWith([thing("one", "shard", 0)], "lantern");
+    // Nobody is near who could get the lantern.
+    playerOf(game, "b").position = { x: 5, y: 5 };
+    const after = press(game, "a");
     expect(playerOf(after, "a").carries).toBe("lantern");
     expect(idsOf(after)).toEqual(["one"]);
   });
@@ -140,5 +143,72 @@ describe("dropping", () => {
     dropItem(game, playerOf(game, "a"));
     expect(playerOf(game, "a").carries).toBe("lantern");
     expect(game.things).toEqual([]);
+  });
+});
+
+describe("handing the lantern over", () => {
+  /** Player c has the lantern and stands to the right of a and b. */
+  function beside(right: number, carries: Item | null = null): Game {
+    const game = gameWith([], carries);
+    playerOf(game, "c").position = { x: PLACE.x + right, y: PLACE.y };
+    playerOf(game, "b").position = { x: 5, y: 5 };
+    return game;
+  }
+  const carriers = (game: Game) =>
+    game.players.filter(({ carries }) => carries === "lantern").map(({ id }) => id);
+
+  it("swaps both roles in one step", () => {
+    const after = press(beside(REACH / 2), "c");
+    expect(carriers(after)).toEqual(["a"]);
+    expect(playerOf(after, "c").carries).toBeNull();
+  });
+
+  it("reaches as far as the config says and no further", () => {
+    expect(carriers(press(beside(REACH), "c"))).toEqual(["a"]);
+    expect(carriers(press(beside(REACH + 0.01), "c"))).toEqual(["c"]);
+  });
+
+  it("goes to the nearest one", () => {
+    const game = beside(REACH / 2);
+    playerOf(game, "b").position = { x: PLACE.x + REACH / 4, y: PLACE.y };
+    expect(carriers(press(game, "c"))).toEqual(["b"]);
+  });
+
+  it("is refused for a gatherer with a shard", () => {
+    const after = press(beside(REACH / 2, "shard"), "c");
+    expect(carriers(after)).toEqual(["c"]);
+    expect(playerOf(after, "a").carries).toBe("shard");
+  });
+
+  it("works for a gatherer who brings oil, because the oil is in the lantern first", () => {
+    const after = press(beside(REACH / 2, "oil"), "c");
+    expect(carriers(after)).toEqual(["a"]);
+    expect(after.oil).toBe(CONFIG.oilSeconds);
+  });
+
+  it("is refused for a frozen gatherer", () => {
+    const game = beside(REACH / 2);
+    playerOf(game, "a").frozen = true;
+    expect(carriers(press(game, "c"))).toEqual(["c"]);
+  });
+
+  it("only the carrier can do it", () => {
+    expect(carriers(press(beside(REACH / 2), "a"))).toEqual(["c"]);
+  });
+
+  it("does not jump back when both press together, whoever is first in the list", () => {
+    const game = beside(REACH / 2);
+    expect(carriers(press(game, "a", "c"))).toEqual(["a"]);
+    game.players.reverse();
+    expect(carriers(press(game, "a", "c"))).toEqual(["a"]);
+  });
+
+  it("goes back only after a short wait", () => {
+    const given = release(press(beside(REACH / 2), "c"));
+    expect(carriers(press(given, "a"))).toEqual(["a"]);
+    const early = step(given, new Map(), CONFIG.handOverWait - 4 * TICK);
+    expect(carriers(press(early, "a"))).toEqual(["a"]);
+    const later = step(given, new Map(), CONFIG.handOverWait);
+    expect(carriers(press(later, "a"))).toEqual(["c"]);
   });
 });
