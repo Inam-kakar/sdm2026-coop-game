@@ -29,6 +29,8 @@ export const CONFIG = {
   extraShards: 3,
   /** A round needs two refills of the lantern. The other cans are for lost time. */
   oilCans: 4,
+  /** How long it takes until a new can appears for one that was used. */
+  newCanSeconds: 20,
   /** Shards and oil cans lie at least this far from the lighthouse. */
   thingDistance: 8,
   /** How far from the lighthouse the players start. */

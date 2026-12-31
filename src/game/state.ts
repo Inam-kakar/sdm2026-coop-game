@@ -44,6 +44,10 @@ export interface Game {
   things: Thing[];
   /** The number for the id of the next thing that lands on the ground, so no id comes twice. */
   nextThing: number;
+  /** For every used can the seconds until a new one appears. */
+  newCans: number[];
+  /** Decides where the next new can appears. It changes with every can. */
+  seed: number;
   players: Player[];
   /** For how many seconds all gatherers have been frozen together. */
   frozenSeconds: number;
@@ -68,6 +72,8 @@ export function createGame(seed: number, playerIds: readonly string[]): Game {
     island,
     things,
     nextThing: things.length + 1,
+    newCans: [],
+    seed: Math.floor(random() * 2 ** 32),
     players: playerIds.map((id, index) => ({
       id,
       position: startPlace(island, index),
