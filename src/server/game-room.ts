@@ -3,6 +3,7 @@ import { CloseCode, Room } from "colyseus";
 import { CONFIG } from "../game/config.ts";
 import { createGame, type Game } from "../game/state.ts";
 import { type Input, step } from "../game/step.ts";
+import { roomCodes } from "./codes.ts";
 import { PlayerInput, toInput } from "./player-input.ts";
 import { copyGame, RoomState } from "./room-state.ts";
 
@@ -26,7 +27,14 @@ export class GameRoom extends Room<{ state: RoomState; input: PlayerInput }> {
   #broken = false;
 
   override onCreate() {
+    // Friends join with this id. During `npm run dev` a room keeps its code after a code change.
+    this.roomId = roomCodes.reserve(this.roomId);
     this.setFixedTimestep(({ dt }) => this.#moveGame(dt), STEPS_PER_SECOND);
+  }
+
+  /** Colyseus calls this for every room that ends, also after an error or a failed onCreate. */
+  override onDispose() {
+    roomCodes.release(this.roomId);
   }
 
   override onJoin() {
