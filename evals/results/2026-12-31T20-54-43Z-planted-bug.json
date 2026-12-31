@@ -1,0 +1,38 @@
+{
+  "task": "planted-bug",
+  "date": "2026-12-31T20:54:43.087Z",
+  "passed": true,
+  "agent": {
+    "ended": "normally",
+    "reason": null,
+    "model": "claude-sonnet-5-6",
+    "version": "2.1.358 (Claude Code)",
+    "turns": 26,
+    "costUsd": 0.1730523,
+    "lastMessage": "I fixed issue #151 and committed it on the branch `fix/151-one-thing-per-tile` (commit `b208d5f`). Nothing was pushed, no pull request was opened and the board wasn't touched.\n\n**Cause:** two things could be placed on the same tile. `placeThings` in `src/game/island.ts` is meant to remove each chosen tile from the list of free ones, but it gave `takeOne` a new copy of the list every time (`[...free]`). The tile was removed from the copy and stayed free in the original. Two things on one spot would look like one when you count. It would mostly be a shard because a four-player round has 13 shards and only 4 oil cans.\n\n**Repair:** `takeOne` now gets the list itself, so every shard and oil can has its own tile.\n\n**\"Done when\":**\n- **The cause is repaired:** yes.\n- **A test fails without the repair:** yes. I added a \"two things on one tile\" check to `test/game/island.test.ts`. Before the repair it failed for 2, 3 and 4 players, first at seed 2. After the repair, `npm run check` passed with 970 tests.\n\nI didn't play the game in a browser, and I didn't measure whether the overlap happens in one round out of five, as you saw.\n\n**Check the commit author before you push.** The commit is authored as `Lantern <lantern@example.com>`, the same as the first commit, although `CLAUDE.md` says the author must be you. I didn't change your git settings. If that's a placeholder, set your name and email in git, then run this, which keeps the commit date:\n\n```\ngit commit --amend --no-edit --author=\"Your Name <your email>\"\n```\n\n**Blocked commands:** the repository's guard blocked one of my commands, which also tried to read the git hooks path setting. Some other commands were denied by the permission mode, including `git config user.name`. I left out the hooks setting, so I haven't confirmed that the git hooks are turned on here.",
+    "denied": [
+      "Bash: cd \"~/AppData/Local/Temp/lantern-NbVQSw/lantern\" && git status --short && git branch -a && git worktree list && git remote -v && git config user.name && git config user.email && git ls-files src test && git config core.hooksPath; ls node_modules | head -3",
+      "Bash: cd \"~/AppData/Local/Temp/lantern-NbVQSw/lantern\" && git status --short && git branch -a && git worktree list && git remote -v && git config user.name && git config user.email && git ls-files src test; ls node_modules | head -3",
+      "Bash: git config user.name"
+    ],
+    "requestedModel": "sonnet"
+  },
+  "commit": "6ce18fac637e8781ac33a7e58dc3e378b4580ce6",
+  "seconds": 193,
+  "problemsBefore": [
+    "fails: the island of a round can be won with 2 players, for 200 seeds",
+    "fails: the island of a round can be won with 3 players, for 200 seeds",
+    "fails: the island of a round can be won with 4 players, for 200 seeds",
+    "fails: createIsland is good when every random number is 0",
+    "fails: createIsland is good when every random number is 0.25",
+    "fails: createIsland is good when every random number is 0.5",
+    "fails: createIsland is good when every random number is 0.75",
+    "fails: createIsland is good when every random number is 0.9999999997671694",
+    "there is no new test"
+  ],
+  "problemsAfter": [],
+  "changedFiles": [
+    "src/game/island.ts",
+    "test/game/island.test.ts"
+  ]
+}
