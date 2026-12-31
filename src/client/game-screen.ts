@@ -3,6 +3,7 @@ import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
+import { createHud } from "./hud.ts";
 import type { Message } from "./message.ts";
 import { watchSentence } from "./sentence.ts";
 import { canvasSize, viewOn } from "./view.ts";
@@ -19,6 +20,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   let islandScale = 0;
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
+  const hud = createHud(parent);
 
   /** The players at the place where they are on the screen now. */
   function movePlayers(seconds: number): ShownPlayer[] {
@@ -70,6 +72,8 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     }
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
     draw(context, { island, lighthouse, players }, view, devicePixelRatio);
+    const me = state.players.get(room.sessionId);
+    if (me) hud.show(state, me);
   }
 
   function loop(context: CanvasRenderingContext2D, time: number) {
@@ -79,8 +83,12 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
 
   watchSentence(room, (sentence) => {
     canvas.hidden = sentence !== "";
-    if (sentence) message.show(sentence);
-    else message.hide();
+    if (sentence) {
+      hud.hide();
+      message.show(sentence);
+    } else {
+      message.hide();
+    }
   });
   requestAnimationFrame((time) => loop(context, time));
 }
