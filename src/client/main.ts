@@ -1,9 +1,10 @@
 import "./style.css";
 import { joinProblem, joinRoom, roomCode, type Wish } from "./connect.ts";
-import { JOINING, startGameScreen } from "./game-screen.ts";
+import { startGameScreen } from "./game-screen.ts";
 import { showHints } from "./hint-box.ts";
 import { sendKeyboard } from "./keyboard.ts";
 import { createMessage } from "./message.ts";
+import { JOINING } from "./sentence.ts";
 import { createStartScreen, savedName } from "./start-screen.ts";
 
 const app = document.querySelector<HTMLElement>("#app");

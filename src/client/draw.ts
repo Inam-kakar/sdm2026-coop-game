@@ -1,11 +1,13 @@
 import type { Vector } from "../game/state.ts";
 import { drawLighthouse, drawWater } from "./draw-island.ts";
 import { drawName, drawPlayer, type ShownPlayer } from "./draw-players.ts";
+import type { IslandPicture } from "./island-keeper.ts";
 import type { View } from "./view.ts";
 
 /** Everything that is on the screen at one moment. */
 export interface Picture {
-  island: HTMLCanvasElement;
+  /** It may be drawn for another size, while the size of the window changes. */
+  island: IslandPicture<HTMLCanvasElement>;
   lighthouse: Vector;
   players: ShownPlayer[];
 }
@@ -18,7 +20,10 @@ export function draw(
   pixelRatio: number,
 ) {
   drawWater(context);
-  context.drawImage(island, view.shift.x, view.shift.y);
+  const { picture, scale } = island;
+  const stretch = view.scale / scale;
+  const [width, height] = [picture.width * stretch, picture.height * stretch];
+  context.drawImage(picture, view.shift.x, view.shift.y, width, height);
 
   // From here on, one unit is one tile.
   context.setTransform(view.scale, 0, 0, view.scale, view.shift.x, view.shift.y);

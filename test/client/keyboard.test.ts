@@ -121,6 +121,7 @@ describe("sendKeyboard", () => {
   it("moves the own player on the real server, and sends nothing but the input", async () => {
     const a: GameConnection = await colyseus.sdk.joinOrCreate("lantern");
     const b = await colyseus.sdk.joinById(a.roomId);
+    a.send("start");
     const own = () => a.state.players.get(a.sessionId);
     await vi.waitFor(() => expect(own()).toBeDefined(), { timeout: 5000 });
     const page = new EventTarget();

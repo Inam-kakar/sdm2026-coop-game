@@ -4,10 +4,10 @@ import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
 import { createHud } from "./hud.ts";
+import { keepIsland } from "./island-keeper.ts";
 import type { Message } from "./message.ts";
+import { watchSentence } from "./sentence.ts";
 import { canvasSize, viewOn } from "./view.ts";
-
-export const JOINING = "Joining the game.";
 
 /** Shows the room on a canvas, picture after picture. A sentence replaces it while there is no round. */
 export function startGameScreen(parent: HTMLElement, room: GameConnection, message: Message) {
@@ -16,15 +16,11 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   if (!context) throw new Error("This browser can't draw on a canvas");
   parent.prepend(canvas);
 
-  const waiting = `Waiting for a second player. Send a friend the code ${room.roomId} or the address of this page.`;
   let ground = "";
-  let island: HTMLCanvasElement | null = null;
-  let islandScale = 0;
+  const islandFor = keepIsland(createIslandPicture);
   let glides = new Map<string, Glide>();
   let lastTime = performance.now();
   const hud = createHud(parent);
-  /** What is wrong with the connection, or "" when it is fine. */
-  let trouble = JOINING;
 
   /** The players at the place where they are on the screen now. */
   function movePlayers(seconds: number): ShownPlayer[] {
@@ -53,35 +49,23 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     if (canvas.height !== height) canvas.height = height;
   }
 
-  function showSentence(sentence: string) {
-    canvas.hidden = true;
-    hud.hide();
-    message.show(sentence);
-  }
-
   function showPicture(context: CanvasRenderingContext2D, time: number) {
     const seconds = (time - lastTime) / 1000;
     lastTime = time;
-    // Before the first state arrives there is nothing to read.
-    if (trouble) return showSentence(trouble);
+    // A sentence is shown instead. Before the first state there would also be nothing to read.
+    if (canvas.hidden) return;
     const { state } = room;
     if (state.ground !== ground) {
       ground = state.ground;
-      island = null;
       glides.clear();
     }
     const players = movePlayers(seconds);
     const own = players.find((player) => player.own);
-    if (!state.playing || !own) return showSentence(waiting);
-    canvas.hidden = false;
-    message.hide();
+    if (!own) return;
     const { devicePixelRatio } = window;
     fitCanvas(devicePixelRatio);
     const view = viewOn(own.position, canvas);
-    if (!island || islandScale !== view.scale) {
-      islandScale = view.scale;
-      island = createIslandPicture(ground, islandScale);
-    }
+    const island = islandFor(ground, view.scale, time);
     const lighthouse = { x: state.lighthouseX, y: state.lighthouseY };
     draw(context, { island, lighthouse, players }, view, devicePixelRatio);
     const me = state.players.get(room.sessionId);
@@ -93,19 +77,18 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
     requestAnimationFrame((next) => loop(context, next));
   }
 
-  // The first state comes a moment after joining.
-  room.onStateChange.once(() => {
-    trouble = "";
+  watchSentence(room, (sentence) => {
+    canvas.hidden = sentence !== "";
+    if (sentence) {
+      hud.hide();
+      message.show(sentence);
+    } else {
+      message.hide();
+    }
   });
-  // The connection broke. The SDK tries to get it back for a while, and then the room is left.
-  room.onDrop(() => {
-    trouble = "The connection is lost. Trying to get it back.";
-  });
-  room.onReconnect(() => {
-    trouble = "";
-  });
-  room.onLeave(() => {
-    trouble = "The connection to the game ended. Reload the page to join again.";
+  // The server ignores this when it is not the host or not the time to start.
+  window.addEventListener("keydown", ({ key }) => {
+    if (key === "Enter") room.send("start");
   });
   requestAnimationFrame((time) => loop(context, time));
 }
