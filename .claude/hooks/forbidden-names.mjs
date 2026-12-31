@@ -25,9 +25,10 @@ const PRINTS = /^(cat|gc|type|get-content|sls|select-string)$/;
 /**
  * @param {string[]} words the words of one command
  * @param {boolean} [powershell]
+ * @param {boolean} [mayNameDates] true for a search, which sets no variable
  * @returns {string | null} the reason to block, or null
  */
-export function judgeNames(words, powershell = false) {
+export function judgeNames(words, powershell = false, mayNameDates = false) {
   const printsAll = powershell && words.some((word) => PRINTS.test(program(word)));
   /** @type {RegExp | undefined} */
   let textOption;
@@ -38,7 +39,7 @@ export function judgeNames(words, powershell = false) {
     if (isText && !/>\S+$/.test(word)) continue;
     if (ENV_NAME.test(word) || hasEnvWildcard(word, powershell)) return ENV_FILE;
     if (printsAll && isEverything(word)) return ENV_FILE;
-    if (DATE_NAME.test(word)) return DATES;
+    if (!mayNameDates && DATE_NAME.test(word)) return DATES;
   }
   return null;
 }

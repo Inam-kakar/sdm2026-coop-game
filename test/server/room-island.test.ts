@@ -26,9 +26,9 @@ it("sends both players the same island, once for each round", async () => {
   expect(b.state.ground.split("\n")[Math.floor(b.state.lighthouseY)]).toContain(".");
 
   const copies = vi.mocked(roomState.copyIsland).mock.calls.length;
-  const steps = vi.mocked(roomState.copyGame).mock.calls.length;
+  const steps = vi.mocked(roomState.copyRound).mock.calls.length;
   await vi.waitFor(
-    () => expect(vi.mocked(roomState.copyGame).mock.calls.length).toBeGreaterThan(steps + 5),
+    () => expect(vi.mocked(roomState.copyRound).mock.calls.length).toBeGreaterThan(steps + 5),
     { timeout: 5000 },
   );
   // One when the round started. The steps in between added none.
