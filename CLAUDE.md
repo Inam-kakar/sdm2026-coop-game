@@ -10,6 +10,7 @@ This file is the single source of truth for agents and people. The [assignment](
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `src/game/`                                                   | The rules of the game. Pure functions, no Colyseus, no browser, no clock, no `Math.random` |
 | `src/game/rules/`                                             | One file for each rule. The list in `src/game/step.ts` says in which order they run        |
+| `src/game/bots/`                                              | How a bot decides. It only makes inputs and never changes the game                         |
 | `src/client/`                                                 | What runs in the browser. `index.html` loads `src/client/main.ts`                          |
 | `src/server/`                                                 | What runs on the server. `npm run dev` and `npm start` load `src/server/index.ts`          |
 | `test/`                                                       | Tests. The folders are the same as in `src/` and `scripts/`                                |
