@@ -2,6 +2,7 @@ import type { GameConnection } from "./connect.ts";
 import { draw } from "./draw.ts";
 import { createIslandPicture } from "./draw-island.ts";
 import type { ShownPlayer } from "./draw-players.ts";
+import { createEndScreen } from "./end-screen.ts";
 import { type Glide, glideTo, placeOf } from "./glide.ts";
 import { createHud } from "./hud.ts";
 import { keepIsland } from "./island-keeper.ts";
@@ -23,6 +24,7 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   let lastTime = performance.now();
   const hud = createHud(parent);
   const lobby = createLobbyScreen(parent, room);
+  const end = createEndScreen(parent, room);
 
   /** The players at the place where they are on the screen now. */
   function movePlayers(seconds: number): ShownPlayer[] {
@@ -86,13 +88,15 @@ export function startGameScreen(parent: HTMLElement, room: GameConnection, messa
   }
 
   watchSentence(room, (sentence) => {
-    const inLobby = !sentence && room.state.phase === "lobby";
-    canvas.hidden = sentence !== "" || inLobby;
+    const phase = sentence ? "" : room.state.phase;
+    canvas.hidden = phase !== "playing";
     if (canvas.hidden) hud.hide();
     if (sentence) message.show(sentence);
     else message.hide();
-    if (inLobby) lobby.show();
+    if (phase === "lobby") lobby.show();
     else lobby.hide();
+    if (phase === "ended") end.show();
+    else end.hide();
   });
   requestAnimationFrame((time) => loop(context, time));
 }
