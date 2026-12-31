@@ -30,6 +30,12 @@ describe("joinProblem", () => {
     );
   });
 
+  it("shows the reason of the server when somebody asked too often", () => {
+    const refused = new MatchMakeError("Wait a minute.", 429);
+    expect(joinProblem(refused, "ABCD")).toBe("Wait a minute.");
+    expect(joinProblem(refused, null)).toBe("Wait a minute.");
+  });
+
   it("blames the server for everything else", () => {
     expect(joinProblem(new TypeError("Failed to fetch"), "ABCD")).toBe(NO_ANSWER);
     expect(joinProblem(new MatchMakeError("something else", 523), "ABCD")).toBe(NO_ANSWER);
